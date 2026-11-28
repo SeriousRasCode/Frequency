@@ -1,0 +1,17 @@
+PRAGMA foreign_keys = ON;
+CREATE TABLE users (id TEXT PRIMARY KEY, username TEXT UNIQUE, display_name TEXT, email TEXT UNIQUE, role TEXT NOT NULL CHECK(role IN ('guest','user','moderator','admin')), country_code TEXT, created_at INTEGER NOT NULL, deleted_at INTEGER);
+CREATE TABLE artists (id TEXT PRIMARY KEY, name TEXT NOT NULL, normalized_name TEXT NOT NULL, musicbrainz_id TEXT UNIQUE);
+CREATE INDEX artists_name ON artists(normalized_name);
+CREATE TABLE tracks (id TEXT PRIMARY KEY, title TEXT NOT NULL, normalized_title TEXT NOT NULL, album TEXT, duration_ms INTEGER, isrc TEXT, artwork_url TEXT, artwork_source TEXT, created_at INTEGER NOT NULL, status TEXT NOT NULL CHECK(status IN ('active','review','removed')));
+CREATE INDEX tracks_title ON tracks(normalized_title);
+CREATE TABLE track_artists (track_id TEXT NOT NULL REFERENCES tracks(id) ON DELETE RESTRICT, artist_id TEXT NOT NULL REFERENCES artists(id) ON DELETE RESTRICT, position INTEGER NOT NULL, PRIMARY KEY(track_id,artist_id));
+CREATE INDEX track_artists_artist ON track_artists(artist_id,track_id);
+CREATE TABLE track_provider_ids (track_id TEXT NOT NULL REFERENCES tracks(id) ON DELETE RESTRICT, provider TEXT NOT NULL, external_id TEXT NOT NULL, PRIMARY KEY(provider,external_id));
+CREATE TABLE track_links (id TEXT PRIMARY KEY, track_id TEXT NOT NULL REFERENCES tracks(id) ON DELETE RESTRICT, provider TEXT NOT NULL, url TEXT NOT NULL, UNIQUE(track_id,provider,url));
+CREATE TABLE genres (id TEXT PRIMARY KEY, slug TEXT NOT NULL UNIQUE, name TEXT NOT NULL);
+CREATE TABLE genre_translations (genre_id TEXT NOT NULL REFERENCES genres(id) ON DELETE CASCADE, locale TEXT NOT NULL CHECK(locale IN ('en','am')), label TEXT NOT NULL, PRIMARY KEY(genre_id,locale));
+CREATE TABLE track_genres (track_id TEXT NOT NULL REFERENCES tracks(id) ON DELETE CASCADE, genre_id TEXT NOT NULL REFERENCES genres(id) ON DELETE RESTRICT, PRIMARY KEY(track_id,genre_id));
+CREATE INDEX track_genres_genre ON track_genres(genre_id,track_id);
+CREATE TABLE moods (id TEXT PRIMARY KEY, slug TEXT NOT NULL UNIQUE, name TEXT NOT NULL, color TEXT NOT NULL, icon TEXT NOT NULL);
+CREATE TABLE mood_translations (mood_id TEXT NOT NULL REFERENCES moods(id) ON DELETE CASCADE, locale TEXT NOT NULL CHECK(locale IN ('en','am')), label TEXT NOT NULL, PRIMARY KEY(mood_id,locale));
+CREATE TABLE provider_rate_gate (provider TEXT PRIMARY KEY, next_allowed_at INTEGER NOT NULL);
