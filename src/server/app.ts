@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import type { HealthResponse } from "../shared/contracts/health";
+import { catalog } from "./routes/catalog";
 
 export type Bindings = { DB: D1Database; ASSETS: Fetcher };
 
@@ -16,6 +17,7 @@ app.get("/api/v1/health", (context) => {
   const response: HealthResponse = { success: true, data: { status: "ok" } };
   return context.json(response);
 });
+app.route("/api/v1", catalog);
 
 app.notFound((context) => {
   if (context.req.path === "/api" || context.req.path.startsWith("/api/")) {
