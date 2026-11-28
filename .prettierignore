@@ -1,0 +1,10 @@
+dist
+dist-worker
+node_modules
+.wrangler
+pnpm-lock.yaml
+docs
+prompts
+seeds
+README.md
+AGENTS.md
