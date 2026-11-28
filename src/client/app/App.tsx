@@ -10,6 +10,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { healthResponseSchema } from "../../shared/contracts/health";
 import { EmptyState, OfflineBanner } from "../components/States";
+import { CatalogSearch } from "../components/CatalogSearch";
 import { useAppearance } from "../hooks/useAppearance";
 import "../locales/i18n";
 
@@ -152,19 +153,7 @@ function AppShell() {
                 <SectionPage title="create" description="createDescription" />
               }
             />
-            <Route
-              path="/explore"
-              element={
-                <SectionPage
-                  title="explore"
-                  description="exploreDescription"
-                  links={[
-                    ["/pulse", "pulse"],
-                    ["/unspoken", "unspoken"],
-                  ]}
-                />
-              }
-            />
+            <Route path="/explore" element={<CatalogSearch />} />
             <Route
               path="/pulse"
               element={
