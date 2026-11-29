@@ -193,6 +193,8 @@ export async function exportAccount(db: D1Database, userId: string) {
     letterReports,
     blocks,
     reports,
+    matches,
+    matchAnswers,
   ] = await Promise.all([
     exportRows(
       db,
@@ -274,6 +276,22 @@ export async function exportAccount(db: D1Database, userId: string) {
       "r.reporter_id",
       "r",
     ),
+    exportRows(
+      db,
+      userId,
+      "p.match_id AS matchId,p.slot,p.completed_at AS completedAt,p.share_consent AS shareConsent,m.question_version AS questionVersion,m.expires_at AS expiresAt",
+      "match_participants p JOIN matches m ON m.id=p.match_id",
+      "p.user_id",
+      "p",
+    ),
+    exportRows(
+      db,
+      userId,
+      "p.match_id AS matchId,a.question_id AS questionId,a.answer_id AS answerId",
+      "match_answers a JOIN match_participants p ON p.id=a.participant_id",
+      "p.user_id",
+      "a",
+    ),
   ]);
   return {
     exportedAt: new Date().toISOString(),
@@ -288,6 +306,8 @@ export async function exportAccount(db: D1Database, userId: string) {
     letterReports,
     blocks,
     reports,
+    matches,
+    matchAnswers,
   };
 }
 
@@ -296,7 +316,7 @@ export async function deleteAccount(db: D1Database, userId: string) {
   const hashedUserId = await sha256(userId);
   await db.batch([
     db
-      .prepare("DELETE FROM rate_limits WHERE bucket IN (?,?,?,?,?,?)")
+      .prepare("DELETE FROM rate_limits WHERE bucket IN (?,?,?,?,?,?,?)")
       .bind(
         `manual:${hashedUserId}`,
         `letter:${hashedUserId}`,
@@ -304,7 +324,13 @@ export async function deleteAccount(db: D1Database, userId: string) {
         `report:${userId}`,
         `block:${userId}`,
         `search:${userId}`,
+        `match:${hashedUserId}`,
       ),
+    db
+      .prepare(
+        "DELETE FROM matches WHERE creator_id=? OR id IN (SELECT match_id FROM match_participants WHERE user_id=?)",
+      )
+      .bind(userId, userId),
     db
       .prepare("UPDATE audit_logs SET actor_id=NULL WHERE actor_id=?")
       .bind(userId),
