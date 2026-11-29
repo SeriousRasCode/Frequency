@@ -13,6 +13,7 @@ import { EmptyState, OfflineBanner } from "../components/States";
 import { CatalogSearch } from "../components/CatalogSearch";
 import { AccountPage } from "../components/AccountPage";
 import { DailyFrequency } from "../components/DailyFrequency";
+import { Wavelength, CatalogDetail } from "../components/Wavelength";
 import { saveAccountPreference } from "../lib/preferences";
 import { useAppearance } from "../hooks/useAppearance";
 import "../locales/i18n";
@@ -148,15 +149,7 @@ function AppShell() {
         <main id="main-content" tabIndex={-1}>
           <Routes>
             <Route path="/" element={<Home health={health} />} />
-            <Route
-              path="/wavelength"
-              element={
-                <SectionPage
-                  title="wavelength"
-                  description="wavelengthDescription"
-                />
-              }
-            />
+            <Route path="/wavelength" element={<Wavelength />} />
             <Route path="/create" element={<DailyFrequency />} />
             <Route path="/explore" element={<CatalogSearch />} />
             <Route
@@ -217,17 +210,10 @@ function AppShell() {
                 />
               }
             />
-            <Route
-              path="/track/:id"
-              element={
-                <SectionPage title="track" description="trackUnavailable" />
-              }
-            />
+            <Route path="/track/:id" element={<CatalogDetail kind="track" />} />
             <Route
               path="/artist/:id"
-              element={
-                <SectionPage title="artist" description="artistUnavailable" />
-              }
+              element={<CatalogDetail kind="artist" />}
             />
             <Route path="/profile" element={<AccountPage />} />
             <Route path="/settings" element={<AccountPage settings />} />
@@ -308,11 +294,7 @@ function Home({ health }: { health: HealthState }) {
           <p className="eyebrow">{t("discoverEyebrow")}</p>
           <h2 id="discover-title">{t("wavelength")}</h2>
         </div>
-        <EmptyState
-          title={t("noFrequencies")}
-          description={t("noFrequenciesDescription")}
-          action={{ href: "/explore", label: t("explore") }}
-        />
+        <Wavelength compact />
       </section>
     </div>
   );
