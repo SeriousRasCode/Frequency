@@ -35,6 +35,7 @@ beforeAll(async () => {
     "0008_unspoken.sql",
     "0009_pulse_admin.sql",
     "0010_match.sql",
+    "0011_match_idempotency.sql",
   ])
     for (const statement of readFileSync(`migrations/${file}`, "utf8")
       .split(";")
@@ -51,6 +52,7 @@ function request(
   session?: Identity,
   method = "GET",
   body?: object,
+  key?: string,
 ) {
   return app.request(
     `${origin}/api/v1${path}`,
@@ -65,6 +67,7 @@ function request(
             }
           : {}),
         ...(body ? { "Content-Type": "application/json" } : {}),
+        ...(key ? { "Idempotency-Key": key } : {}),
       },
       body: body ? JSON.stringify(body) : undefined,
     },
@@ -260,5 +263,21 @@ describe("Frequency Match on local D1", () => {
       .bind(id)
       .first<{ total: number }>();
     expect(count?.total).toBe(2);
+  });
+  it("rejects a repeated creation key without issuing another private link", async () => {
+    const creator = await registered();
+    const key = crypto.randomUUID();
+    const first = await request("/matches", creator, "POST", undefined, key);
+    expect(first.status).toBe(201);
+    const second = await request("/matches", creator, "POST", undefined, key);
+    expect(second.status).toBe(409);
+    expect(JSON.stringify(await second.json())).not.toContain("/match/");
+    const count = await db
+      .prepare(
+        "SELECT COUNT(*) AS total FROM matches WHERE creator_id=? AND idempotency_key=?",
+      )
+      .bind(creator.userId, key)
+      .first<{ total: number }>();
+    expect(count?.total).toBe(1);
   });
 });
