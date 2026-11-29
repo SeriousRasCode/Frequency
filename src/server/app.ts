@@ -5,6 +5,7 @@ import { auth } from "./routes/auth";
 import { frequencies } from "./routes/frequencies";
 import { discovery } from "./routes/discovery";
 import { diary } from "./routes/diary";
+import { letters } from "./routes/letters";
 
 export type Bindings = {
   DB: D1Database;
@@ -35,6 +36,7 @@ app.route("/api/v1", auth);
 app.route("/api/v1", frequencies);
 app.route("/api/v1", discovery);
 app.route("/api/v1", diary);
+app.route("/api/v1", letters);
 
 app.onError((_error, context) =>
   context.json(
