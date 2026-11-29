@@ -1,7 +1,16 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Bindings } from "../app";
-import { searchTracks, trackById, taxonomy } from "../repositories/catalog";
+import {
+  createManualTrack,
+  normalize,
+  searchTracks,
+  trackById,
+  taxonomy,
+} from "../repositories/catalog";
+import { current, mutation } from "./auth";
+import { boundedJson, fail, sha256 } from "../services/security";
+import { takeRateLimit } from "../repositories/auth";
 
 export const catalog = new Hono<{ Bindings: Bindings }>();
 const id = z.uuid();
@@ -55,16 +64,55 @@ catalog.get("/genres", async (c) =>
     },
   }),
 );
-catalog.post("/tracks/manual", (c) =>
-  c.json(
-    {
-      success: false,
-      error: {
-        code: "UNAUTHENTICATED",
-        message: "A session is required",
-        requestId: c.res.headers.get("X-Request-ID"),
-      },
-    },
-    401,
-  ),
-);
+const manualInput = z
+  .object({
+    title: z.string().trim().min(1).max(200),
+    artists: z.array(z.string().trim().min(1).max(200)).min(1).max(5),
+    album: z.string().trim().min(1).max(200).optional(),
+    link: z
+      .object({
+        provider: z.enum(["spotify", "youtube", "apple", "bandcamp"]),
+        url: z.url(),
+      })
+      .optional(),
+  })
+  .strict();
+const linkHosts: Record<string, string[]> = {
+  spotify: ["open.spotify.com"],
+  youtube: ["youtube.com", "www.youtube.com", "music.youtube.com", "youtu.be"],
+  apple: ["music.apple.com"],
+  bandcamp: ["bandcamp.com"],
+};
+catalog.post("/tracks/manual", async (c) => {
+  const session = await current(c);
+  const error = await mutation(c, session);
+  if (error) return error;
+  let parsed;
+  try {
+    parsed = manualInput.safeParse(await boundedJson(c));
+  } catch {
+    return fail(c, 400, "INVALID_INPUT", "Invalid JSON body");
+  }
+  if (!parsed.success)
+    return fail(c, 400, "INVALID_INPUT", "Invalid track details");
+  const value = parsed.data;
+  if (new Set(value.artists.map(normalize)).size !== value.artists.length)
+    return fail(c, 400, "INVALID_INPUT", "Artists must be unique");
+  if (value.link) {
+    const url = new URL(value.link.url);
+    const allowed = linkHosts[value.link.provider]?.some(
+      (host) =>
+        url.hostname === host ||
+        (host === "bandcamp.com" && url.hostname.endsWith(".bandcamp.com")),
+    );
+    if (url.protocol !== "https:" || !allowed || url.username || url.password)
+      return fail(c, 400, "INVALID_LINK", "Use an approved HTTPS music link");
+  }
+  const bucket = `manual:${await sha256(session!.userId)}`;
+  if (!(await takeRateLimit(c.env.DB, bucket, 10, 60 * 60 * 1000))) {
+    c.header("Retry-After", "3600");
+    return fail(c, 429, "RATE_LIMITED", "Try again later");
+  }
+  const track = await createManualTrack(c.env.DB, value);
+  return c.json({ success: true, data: track }, 201);
+});
