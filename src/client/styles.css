@@ -828,3 +828,16 @@ dialog::backdrop {
   min-height: 44px;
   margin-inline-end: 0.5rem;
 }
+.draft-notice {
+  color: var(--muted);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.policy-page section {
+  max-width: 72ch;
+  margin-block: 2rem;
+  overflow-wrap: anywhere;
+}
+.policy-page section p {
+  line-height: 1.7;
+}
