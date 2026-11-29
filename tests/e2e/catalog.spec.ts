@@ -8,7 +8,7 @@ test("catalog search and reviewed taxonomy work locally", async ({
   await expect(page.getByRole("heading", { name: "Explore" })).toBeVisible();
   await page.getByLabel("Song or artist").fill("tizita");
   await page.getByRole("button", { name: "Search" }).click();
-  await expect(page.getByRole("status")).toContainText("No tracks found");
+  await expect(page.getByText(/No tracks found/)).toBeVisible();
   const moods = await request.get("/api/v1/moods?locale=am");
   expect(moods.ok()).toBeTruthy();
   expect((await moods.json()).data.items).toEqual(
