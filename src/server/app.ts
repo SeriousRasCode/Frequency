@@ -26,6 +26,14 @@ app.use("/api/*", async (context, next) => {
   context.header("X-Content-Type-Options", "nosniff");
   context.header("Referrer-Policy", "no-referrer");
   context.header("X-Frame-Options", "DENY");
+  context.header(
+    "Content-Security-Policy",
+    "default-src 'none'; frame-ancestors 'none'",
+  );
+  context.header(
+    "Permissions-Policy",
+    "camera=(), microphone=(), geolocation=()",
+  );
   await next();
 });
 
