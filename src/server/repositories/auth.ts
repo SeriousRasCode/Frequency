@@ -214,6 +214,22 @@ export async function exportAccount(db: D1Database, userId: string) {
       .bind(userId)
       .all()
   ).results;
+  const songLetters = (
+    await db
+      .prepare(
+        "SELECT id,track_id AS trackId,message,signed,created_at AS createdAt,expires_at AS expiresAt,revoked_at AS revokedAt FROM song_letters WHERE sender_id=? ORDER BY created_at DESC,id DESC LIMIT 10000",
+      )
+      .bind(userId)
+      .all()
+  ).results;
+  const letterReports = (
+    await db
+      .prepare(
+        "SELECT lr.letter_id AS letterId,lr.reason,lr.status,lr.created_at AS createdAt FROM letter_reports lr WHERE lr.reporter_id=? ORDER BY lr.created_at DESC LIMIT 10000",
+      )
+      .bind(userId)
+      .all()
+  ).results;
   return {
     exportedAt: new Date().toISOString(),
     user,
@@ -223,6 +239,8 @@ export async function exportAccount(db: D1Database, userId: string) {
     savedTracks: savedTracks.results,
     collections,
     collectionTracks,
+    songLetters,
+    letterReports,
     blocks: blocks.results,
     reports: reports.results,
   };
@@ -231,6 +249,10 @@ export async function exportAccount(db: D1Database, userId: string) {
 export async function deleteAccount(db: D1Database, userId: string) {
   const now = Date.now();
   await db.batch([
+    db.prepare("DELETE FROM song_letters WHERE sender_id=?").bind(userId),
+    db
+      .prepare("UPDATE letter_reports SET reporter_id=NULL WHERE reporter_id=?")
+      .bind(userId),
     db.prepare("DELETE FROM reports WHERE reporter_id=?").bind(userId),
     db
       .prepare("DELETE FROM blocks WHERE blocker_id=? OR blocked_id=?")
