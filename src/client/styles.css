@@ -661,3 +661,109 @@ dialog::backdrop {
 .catalog-detail .discovery-page {
   margin-block-start: 36px;
 }
+/* Private diary and collections */
+.diary-page,
+.collections-page {
+  max-width: 860px;
+}
+.diary-summary {
+  margin: 1.5rem 0;
+  padding: 1rem 0;
+  border-block: 1px solid var(--border, #5555);
+}
+.diary-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: end;
+  margin: 1.5rem 0;
+}
+.diary-filters form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: end;
+}
+.diary-filters .track-results {
+  width: 100%;
+  list-style: none;
+  padding: 0;
+}
+.diary-filters label,
+.collections-page form label,
+.diary-entry label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 150px;
+}
+.diary-filters input,
+.diary-filters select,
+.collections-page input,
+.collections-page select,
+.diary-page input,
+.diary-entry textarea {
+  max-width: 100%;
+  min-height: 44px;
+}
+.diary-list {
+  display: grid;
+  gap: 1.5rem;
+}
+.diary-entry,
+.collection-editor {
+  padding: 1.25rem 0;
+  border-top: 1px solid var(--border, #5555);
+}
+.diary-entry textarea {
+  width: min(100%, 640px);
+  min-height: 90px;
+}
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.35rem;
+  max-width: 680px;
+  margin: 1.5rem 0;
+}
+.calendar-grid button {
+  min-width: 0;
+  min-height: 56px;
+  padding: 0.3rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.calendar-grid .has-memory {
+  border-color: var(--accent, #8b5cf6);
+  color: var(--accent, #8b5cf6);
+}
+.calendar-grid small {
+  font-size: 0.7rem;
+}
+.collections-page form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+.collections-page li {
+  margin: 0.5rem 0;
+  overflow-wrap: anywhere;
+}
+.collections-page li button {
+  margin-inline-start: 0.35rem;
+}
+@media (max-width: 390px) {
+  .diary-filters label {
+    width: 100%;
+  }
+  .calendar-grid {
+    gap: 0.2rem;
+  }
+  .calendar-grid button {
+    min-height: 48px;
+  }
+}
