@@ -65,6 +65,16 @@ const PolicyPage = lazy(() =>
     default: module.PolicyPage,
   })),
 );
+const MatchHome = lazy(() =>
+  import("../components/FrequencyMatch").then((module) => ({
+    default: module.MatchHome,
+  })),
+);
+const MatchChallenge = lazy(() =>
+  import("../components/FrequencyMatch").then((module) => ({
+    default: module.MatchChallenge,
+  })),
+);
 
 type HealthState = "checking" | "ready" | "unavailable";
 const mainNavigation = [
@@ -74,6 +84,7 @@ const mainNavigation = [
   ["/diary", "diary"],
   ["/unspoken", "unspoken"],
   ["/collections", "collections"],
+  ["/match", "match"],
 ] as const;
 const mobileNavigation = [
   ["/wavelength", "wavelength"],
@@ -206,18 +217,8 @@ function AppShell() {
               <Route path="/diary/calendar" element={<Diary calendar />} />
               <Route path="/unspoken" element={<Unspoken />} />
               <Route path="/letter/:token" element={<LetterReceiver />} />
-              <Route
-                path="/match"
-                element={
-                  <SectionPage title="match" description="futureDescription" />
-                }
-              />
-              <Route
-                path="/match/:token"
-                element={
-                  <SectionPage title="match" description="futureDescription" />
-                }
-              />
+              <Route path="/match" element={<MatchHome />} />
+              <Route path="/match/:token" element={<MatchChallenge />} />
               <Route path="/collections" element={<Collections />} />
               <Route
                 path="/track/:id"
@@ -247,6 +248,7 @@ function AppShell() {
         <footer className="footer">
           <span>{t("footer")}</span>
           <div>
+            <Link to="/match">{t("match")}</Link>
             <Link to="/privacy">{t("privacy")}</Link>
             <Link to="/terms">{t("terms")}</Link>
           </div>
