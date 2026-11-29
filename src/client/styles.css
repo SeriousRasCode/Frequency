@@ -572,3 +572,46 @@ dialog::backdrop {
   width: 24px;
   min-height: 24px;
 }
+.compose-page form {
+  display: grid;
+  gap: 12px;
+  margin-block: 24px;
+  max-width: 720px;
+}
+.compose-page fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.compose-page legend {
+  margin-bottom: 12px;
+  font-weight: 700;
+}
+.mood-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mood-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid currentColor;
+  border-radius: 16px;
+  min-height: 44px;
+}
+.compose-page textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+.active-frequency,
+.frequency-preview {
+  border-inline-start: 3px solid var(--accent, #8b5cf6);
+  padding: 12px 20px;
+  margin-block: 20px;
+}
+.active-frequency button {
+  margin-inline-end: 12px;
+  margin-block: 8px;
+}
