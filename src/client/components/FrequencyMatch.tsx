@@ -44,6 +44,9 @@ async function api<T>(path: string, method = "GET", body?: object): Promise<T> {
         : {
             "X-CSRF-Token": await csrf(),
             ...(body ? { "Content-Type": "application/json" } : {}),
+            ...(path === "/matches" && method === "POST"
+              ? { "Idempotency-Key": crypto.randomUUID() }
+              : {}),
           },
     body: body ? JSON.stringify(body) : undefined,
   });
