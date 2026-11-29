@@ -62,6 +62,18 @@ async function mutation(
   session: Session | null,
 ) {
   if (!session) return fail(c, 401, "UNAUTHENTICATED", "A session is required");
+  const restriction = await c.env.DB.prepare(
+    "SELECT restricted_until AS until FROM users WHERE id=?",
+  )
+    .bind(session.userId)
+    .first<{ until: number | null }>();
+  if (restriction?.until && restriction.until > Date.now())
+    return fail(
+      c,
+      403,
+      "ACCOUNT_RESTRICTED",
+      "This account is temporarily restricted",
+    );
   if (!sameOrigin(c.req.raw))
     return fail(c, 403, "BAD_ORIGIN", "Request origin is not allowed");
   const csrf = c.req.header("X-CSRF-Token");
