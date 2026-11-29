@@ -12,6 +12,7 @@ import { healthResponseSchema } from "../../shared/contracts/health";
 import { EmptyState, OfflineBanner } from "../components/States";
 import { CatalogSearch } from "../components/CatalogSearch";
 import { AccountPage } from "../components/AccountPage";
+import { DailyFrequency } from "../components/DailyFrequency";
 import { saveAccountPreference } from "../lib/preferences";
 import { useAppearance } from "../hooks/useAppearance";
 import "../locales/i18n";
@@ -156,12 +157,7 @@ function AppShell() {
                 />
               }
             />
-            <Route
-              path="/create"
-              element={
-                <SectionPage title="create" description="createDescription" />
-              }
-            />
+            <Route path="/create" element={<DailyFrequency />} />
             <Route path="/explore" element={<CatalogSearch />} />
             <Route
               path="/pulse"
