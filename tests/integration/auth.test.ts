@@ -25,6 +25,15 @@ beforeAll(async () => {
   await db.exec(readFileSync("migrations/0001_catalog.sql", "utf8"));
   await db.exec(readFileSync("migrations/0003_authentication.sql", "utf8"));
   await db.exec(readFileSync("migrations/0004_manual_dedup.sql", "utf8"));
+  for (const statement of readFileSync(
+    "migrations/0005_daily_frequency.sql",
+    "utf8",
+  )
+    .split(";")
+    .map((part) => part.trim())
+    .filter(Boolean)) {
+    await db.prepare(statement).run();
+  }
 });
 afterAll(async () => {
   if (dispose) await dispose();
