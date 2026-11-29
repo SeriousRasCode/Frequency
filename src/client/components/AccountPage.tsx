@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { applyAccountTheme } from "../lib/preferences";
 
 type User = {
@@ -191,6 +192,11 @@ export function AccountPage({ settings = false }: { settings?: boolean }) {
       {user && (
         <div className="account-stack">
           <p>{user.role === "guest" ? t("guestAccount") : user.email}</p>
+          {(user.role === "moderator" || user.role === "admin") && (
+            <p>
+              <Link to="/admin">{t("admin")}</Link>
+            </p>
+          )}
           {user.role === "guest" && googleAvailable && (
             <p>
               <a href="/api/v1/auth/google">{t("upgradeGoogle")}</a>
