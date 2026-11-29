@@ -1,8 +1,15 @@
 import { Hono } from "hono";
 import type { HealthResponse } from "../shared/contracts/health";
 import { catalog } from "./routes/catalog";
+import { auth } from "./routes/auth";
 
-export type Bindings = { DB: D1Database; ASSETS: Fetcher };
+export type Bindings = {
+  DB: D1Database;
+  ASSETS: Fetcher;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  RATE_LIMIT_SECRET?: string;
+};
 
 export const app = new Hono<{ Bindings: Bindings }>();
 
@@ -10,6 +17,9 @@ app.use("/api/*", async (context, next) => {
   const requestId = crypto.randomUUID();
   context.header("X-Request-ID", requestId);
   context.header("Cache-Control", "no-store");
+  context.header("X-Content-Type-Options", "nosniff");
+  context.header("Referrer-Policy", "no-referrer");
+  context.header("X-Frame-Options", "DENY");
   await next();
 });
 
@@ -18,6 +28,21 @@ app.get("/api/v1/health", (context) => {
   return context.json(response);
 });
 app.route("/api/v1", catalog);
+app.route("/api/v1", auth);
+
+app.onError((_error, context) =>
+  context.json(
+    {
+      success: false,
+      error: {
+        code: "UNAVAILABLE",
+        message: "Service temporarily unavailable",
+        requestId: context.res.headers.get("X-Request-ID"),
+      },
+    },
+    503,
+  ),
+);
 
 app.notFound((context) => {
   if (context.req.path === "/api" || context.req.path.startsWith("/api/")) {
