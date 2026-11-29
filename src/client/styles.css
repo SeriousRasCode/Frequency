@@ -756,6 +756,45 @@ dialog::backdrop {
 .collections-page li button {
   margin-inline-start: 0.35rem;
 }
+.letter-page,
+.share-card {
+  max-width: 760px;
+}
+.letter-page blockquote {
+  margin: 2rem 0;
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: clamp(1.5rem, 4vw, 2.5rem);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.letter-page select,
+.letter-page button,
+.share-card select,
+.share-card button {
+  margin: 0.5rem;
+}
+.card-preview {
+  width: min(100%, 360px);
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  padding: 1.5rem;
+  margin: 1rem 0;
+  color: #f4f2ee;
+  background:
+    radial-gradient(circle at 80% 25%, #8b5cf6 0 22%, transparent 23%),
+    radial-gradient(circle at 16% 80%, #2dd4bf 0 14%, transparent 15%), #0b0b10;
+}
+.card-preview h3 {
+  font-size: clamp(1.5rem, 5vw, 2.25rem);
+  margin: auto 0 0;
+}
+.card-preview blockquote {
+  margin: 0 0 0.5rem;
+}
 @media (max-width: 390px) {
   .diary-filters label {
     width: 100%;
