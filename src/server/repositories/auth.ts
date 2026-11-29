@@ -249,6 +249,14 @@ export async function exportAccount(db: D1Database, userId: string) {
 export async function deleteAccount(db: D1Database, userId: string) {
   const now = Date.now();
   await db.batch([
+    db
+      .prepare("UPDATE audit_logs SET actor_id=NULL WHERE actor_id=?")
+      .bind(userId),
+    db
+      .prepare(
+        "UPDATE audit_logs SET entity_id='deleted' WHERE entity_type='user' AND entity_id=?",
+      )
+      .bind(userId),
     db.prepare("DELETE FROM song_letters WHERE sender_id=?").bind(userId),
     db
       .prepare("UPDATE letter_reports SET reporter_id=NULL WHERE reporter_id=?")
