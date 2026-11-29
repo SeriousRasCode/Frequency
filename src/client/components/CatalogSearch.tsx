@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { ExploreDiscovery } from "./Wavelength";
 
 type Track = {
   id: string;
@@ -139,6 +140,7 @@ export function CatalogSearch() {
           </p>
         )}
       </form>
+      <ExploreDiscovery />
     </section>
   );
 }
