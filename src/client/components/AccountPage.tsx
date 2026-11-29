@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { applyAccountTheme } from "../lib/preferences";
+import { clearComposeDraft } from "../lib/draft";
 
 type User = {
   id: string;
@@ -149,6 +150,7 @@ export function AccountPage({ settings = false }: { settings?: boolean }) {
   async function logout() {
     try {
       await mutate("/api/v1/auth/logout", "POST");
+      clearComposeDraft();
       setUser(null);
       setMessage(t("signedOut"));
     } catch (error) {
@@ -159,6 +161,7 @@ export function AccountPage({ settings = false }: { settings?: boolean }) {
     if (!window.confirm(t("deleteConfirm"))) return;
     try {
       await mutate("/api/v1/me", "DELETE", { confirmation: "DELETE" });
+      clearComposeDraft();
       setUser(null);
       setMessage(t("accountDeleted"));
     } catch (error) {
