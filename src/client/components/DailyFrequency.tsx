@@ -2,6 +2,11 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ShareCard } from "./Unspoken";
+import {
+  clearComposeDraft,
+  readComposeDraft,
+  saveComposeDraft,
+} from "../lib/draft";
 
 type Track = { id: string; title: string; artists: { name: string }[] };
 type Mood = { id: string; label: string };
@@ -24,19 +29,35 @@ async function token() {
 }
 export function DailyFrequency() {
   const { t, i18n } = useTranslation();
+  const [initialDraft] = useState(readComposeDraft);
+  const [offline, setOffline] = useState(() => !navigator.onLine);
   const [active, setActive] = useState<Frequency | null>(null);
   const [trackQuery, setTrackQuery] = useState("");
   const [tracks, setTracks] = useState<Track[]>([]);
-  const [track, setTrack] = useState<Track | null>(null);
+  const [track, setTrack] = useState<Track | null>(initialDraft?.track ?? null);
   const [moods, setMoods] = useState<Mood[]>([]);
-  const [selected, setSelected] = useState<string[]>([]);
-  const [thought, setThought] = useState("");
+  const [selected, setSelected] = useState<string[]>(
+    initialDraft?.moodIds ?? [],
+  );
+  const [thought, setThought] = useState(initialDraft?.thought ?? "");
   const [visibility, setVisibility] = useState<
     "public" | "anonymous" | "private"
-  >("anonymous");
+  >(initialDraft?.visibility ?? "anonymous");
   const [note, setNote] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const update = () => setOffline(!navigator.onLine);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+  useEffect(() => {
+    saveComposeDraft({ track, moodIds: selected, thought, visibility });
+  }, [track, selected, thought, visibility]);
   useEffect(() => {
     void fetch(
       `/api/v1/moods?locale=${i18n.language.startsWith("am") ? "am" : "en"}`,
@@ -93,6 +114,7 @@ export function DailyFrequency() {
       if (!response.ok || !p.data)
         throw Error(p.error?.message ?? "Publish failed");
       setActive(p.data);
+      clearComposeDraft();
       setMessage(t("frequencyPublished"));
     } catch (error) {
       setMessage(String(error));
@@ -166,6 +188,7 @@ export function DailyFrequency() {
       <p className="eyebrow">{t("appName")}</p>
       <h1 id="compose-title">{t("create")}</h1>
       <p className="section-intro">{t("composeIntro")}</p>
+      <p className="draft-notice">{t("localDraftNotice")}</p>
       {message && <p role="status">{message}</p>}
       {active && (
         <section className="active-frequency">
@@ -284,7 +307,11 @@ export function DailyFrequency() {
         <button
           type="submit"
           disabled={
-            busy || !track || selected.length < 1 || [...thought].length > 300
+            busy ||
+            offline ||
+            !track ||
+            selected.length < 1 ||
+            [...thought].length > 300
           }
         >
           {t(active ? "replaceFrequency" : "publishFrequency")}
