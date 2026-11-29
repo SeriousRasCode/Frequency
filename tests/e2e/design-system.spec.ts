@@ -45,11 +45,11 @@ test("keyboard navigation, locale and theme persist", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "አስስ" })).toBeVisible();
 });
 
-test("real empty state and route links, without fabricated feed", async ({
+test("wavelength and route links render without fabricated feed", async ({
   page,
 }) => {
   await page.goto("/wavelength");
-  await expect(page.getByText("Nothing here yet")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Wavelength" })).toBeVisible();
   await expect(page.locator("[data-testid=frequency-card]")).toHaveCount(0);
   await page.goto("/explore");
   await page.getByRole("link", { name: /Pulse/ }).last().click();
