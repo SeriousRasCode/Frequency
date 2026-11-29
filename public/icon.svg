@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-labelledby="title">
+  <title id="title">Frequency</title>
+  <rect width="192" height="192" rx="40" fill="#0b0b10"/>
+  <path d="M30 103h26l14-35 22 66 19-51 12 20h39" fill="none" stroke="#c4b5fd" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="159" cy="103" r="7" fill="#2dd4bf"/>
+</svg>
