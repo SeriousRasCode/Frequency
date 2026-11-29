@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { ShareCard } from "./Unspoken";
 
 type Track = { id: string; title: string; artists: { name: string }[] };
 type Mood = { id: string; label: string };
@@ -307,6 +308,15 @@ export function DailyFrequency() {
           </>
         )}
       </form>
+      {track && (
+        <ShareCard
+          track={{ ...track, links: [] }}
+          moods={selected.map(
+            (id) => moods.find((m) => m.id === id)?.label ?? id,
+          )}
+          thought={thought}
+        />
+      )}
     </section>
   );
 }
