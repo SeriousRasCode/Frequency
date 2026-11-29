@@ -114,6 +114,12 @@ describe("Pulse and Admin on local D1", () => {
       (await (await request("/pulse/today")).json()).data;
     expect((await pulse()).total).toBe(10);
     expect((await pulse()).moods[0].key).toBe("peaceful");
+    expect((await pulse()).moods[0].label).toBe("Peaceful");
+    expect((await pulse()).tracks[0].label).toContain("Pulse");
+    expect(
+      (await (await request("/pulse/today?locale=am")).json()).data.moods[0]
+        .label,
+    ).not.toBe("peaceful");
     await db
       .prepare("UPDATE frequencies SET visibility='private' WHERE id=?")
       .bind(posts[0]!.id)
