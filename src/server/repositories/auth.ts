@@ -156,12 +156,35 @@ export async function takeRateLimit(
 
 export async function exportAccount(db: D1Database, userId: string) {
   const user = await readSelf(db, userId);
-  return { exportedAt: new Date().toISOString(), user };
+  const frequencies = (
+    await db
+      .prepare(
+        "SELECT id,track_id AS trackId,thought,private_note AS privateNote,visibility,status,created_at AS createdAt,expires_at AS expiresAt,updated_at AS updatedAt,version FROM frequencies WHERE user_id=? ORDER BY created_at DESC,id DESC LIMIT 10000",
+      )
+      .bind(userId)
+      .all()
+  ).results;
+  const frequencyMoods = (
+    await db
+      .prepare(
+        "SELECT fm.frequency_id AS frequencyId,fm.mood_id AS moodId FROM frequency_moods fm JOIN frequencies f ON f.id=fm.frequency_id WHERE f.user_id=? ORDER BY fm.frequency_id LIMIT 30000",
+      )
+      .bind(userId)
+      .all()
+  ).results;
+  return {
+    exportedAt: new Date().toISOString(),
+    user,
+    frequencies,
+    frequencyMoods,
+  };
 }
 
 export async function deleteAccount(db: D1Database, userId: string) {
   const now = Date.now();
   await db.batch([
+    db.prepare("DELETE FROM active_frequencies WHERE user_id=?").bind(userId),
+    db.prepare("DELETE FROM frequencies WHERE user_id=?").bind(userId),
     db
       .prepare(
         "UPDATE sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL",
