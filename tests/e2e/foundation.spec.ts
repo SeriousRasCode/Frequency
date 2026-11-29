@@ -5,7 +5,7 @@ test("serves frontend and same-origin health API", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: /Different lives.*Same wavelength/i }),
   ).toBeVisible();
-  await expect(page.getByRole("status")).toHaveText("Connection ready");
+  await expect(page.locator(".status")).toHaveText("Connection ready");
   const response = await page.request.get("/api/v1/health");
   expect(response.ok()).toBeTruthy();
 });
