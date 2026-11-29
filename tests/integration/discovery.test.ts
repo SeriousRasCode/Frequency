@@ -33,6 +33,7 @@ beforeAll(async () => {
     "0005_daily_frequency.sql",
     "0006_wavelength.sql",
     "0007_diary_collections.sql",
+    "0008_unspoken.sql",
   ])
     for (const statement of readFileSync(`migrations/${file}`, "utf8")
       .split(";")
