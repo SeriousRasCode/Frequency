@@ -1,3 +1,5 @@
+import { sha256 } from "../services/security";
+
 export type TrackDto = {
   id: string;
   title: string;
@@ -71,6 +73,16 @@ export async function createManualTrack(
   const artistNames = input.artists.map((a) => a.trim().normalize("NFKC"));
   const normalizedTitle = normalize(title);
   const normalizedArtists = artistNames.map(normalize);
+  const fingerprint = await sha256(
+    JSON.stringify([normalizedTitle, normalizedArtists]),
+  );
+  const known = await db
+    .prepare(
+      "SELECT track_id AS id FROM manual_track_keys WHERE fingerprint=? LIMIT 1",
+    )
+    .bind(fingerprint)
+    .first<{ id: string }>();
+  if (known) return (await trackById(db, known.id))!;
   const candidates = await db
     .prepare(
       "SELECT t.id FROM tracks t JOIN track_artists ta ON ta.track_id=t.id JOIN artists a ON a.id=ta.artist_id WHERE t.normalized_title=? AND a.normalized_name=? AND t.status='active' LIMIT 20",
@@ -91,22 +103,20 @@ export async function createManualTrack(
   const id = crypto.randomUUID();
   const artistRows: { id: string; name: string }[] = [];
   for (const [index, name] of artistNames.entries()) {
+    const proposedId = crypto.randomUUID();
+    await db
+      .prepare(
+        "INSERT OR IGNORE INTO artists(id,name,normalized_name) VALUES(?,?,?)",
+      )
+      .bind(proposedId, name, normalizedArtists[index])
+      .run();
     const existing = await db
       .prepare("SELECT id FROM artists WHERE normalized_name=? LIMIT 1")
       .bind(normalizedArtists[index])
       .first<{ id: string }>();
-    artistRows.push({ id: existing?.id ?? crypto.randomUUID(), name });
+    artistRows.push({ id: existing!.id, name });
   }
   const statements: D1PreparedStatement[] = [];
-  artistRows.forEach((artist, i) => {
-    statements.push(
-      db
-        .prepare(
-          "INSERT OR IGNORE INTO artists(id,name,normalized_name) VALUES(?,?,?)",
-        )
-        .bind(artist.id, artist.name, normalizedArtists[i]),
-    );
-  });
   statements.push(
     db
       .prepare(
@@ -131,7 +141,25 @@ export async function createManualTrack(
         )
         .bind(crypto.randomUUID(), id, input.link.provider, input.link.url),
     );
-  await db.batch(statements);
+  statements.push(
+    db
+      .prepare(
+        "INSERT INTO manual_track_keys(fingerprint,track_id) VALUES(?,?)",
+      )
+      .bind(fingerprint, id),
+  );
+  try {
+    await db.batch(statements);
+  } catch {
+    const winner = await db
+      .prepare(
+        "SELECT track_id AS id FROM manual_track_keys WHERE fingerprint=? LIMIT 1",
+      )
+      .bind(fingerprint)
+      .first<{ id: string }>();
+    if (winner) return (await trackById(db, winner.id))!;
+    throw new Error("MANUAL_TRACK_WRITE_FAILED");
+  }
   return (await trackById(db, id))!;
 }
 
