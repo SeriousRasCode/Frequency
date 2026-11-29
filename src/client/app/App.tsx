@@ -11,6 +11,8 @@ import { useTranslation } from "react-i18next";
 import { healthResponseSchema } from "../../shared/contracts/health";
 import { EmptyState, OfflineBanner } from "../components/States";
 import { CatalogSearch } from "../components/CatalogSearch";
+import { AccountPage } from "../components/AccountPage";
+import { saveAccountPreference } from "../lib/preferences";
 import { useAppearance } from "../hooks/useAppearance";
 import "../locales/i18n";
 
@@ -120,6 +122,9 @@ function AppShell() {
               value={i18n.language.startsWith("am") ? "am" : "en"}
               onChange={(event) => {
                 void i18n.changeLanguage(event.target.value);
+                void saveAccountPreference({
+                  locale: event.target.value as "en" | "am",
+                });
               }}
             >
               <option value="en">English</option>
@@ -128,7 +133,11 @@ function AppShell() {
             <button
               type="button"
               className="utility-button"
-              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              onClick={() => {
+                const next = theme === "dark" ? "light" : "dark";
+                setTheme(next);
+                void saveAccountPreference({ theme: next });
+              }}
               aria-label={t(theme === "dark" ? "lightMode" : "darkMode")}
             >
               {theme === "dark" ? "☀" : "☾"}
@@ -224,28 +233,8 @@ function AppShell() {
                 <SectionPage title="artist" description="artistUnavailable" />
               }
             />
-            <Route
-              path="/profile"
-              element={
-                <SectionPage
-                  title="you"
-                  description="profileDescription"
-                  links={[
-                    ["/settings", "settings"],
-                    ["/collections", "collections"],
-                  ]}
-                />
-              }
-            />
-            <Route
-              path="/settings"
-              element={
-                <SectionPage
-                  title="settings"
-                  description="settingsDescription"
-                />
-              }
-            />
+            <Route path="/profile" element={<AccountPage />} />
+            <Route path="/settings" element={<AccountPage settings />} />
             <Route
               path="/admin"
               element={
