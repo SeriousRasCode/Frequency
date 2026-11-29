@@ -1,1 +1,4 @@
-# Server secrets for later phases belong in an ignored .dev.vars file.
+# Copy to the ignored .dev.vars only when testing Google OAuth locally.
+# GOOGLE_CLIENT_ID=your-google-web-client-id
+# GOOGLE_CLIENT_SECRET=your-google-web-client-secret
+# RATE_LIMIT_SECRET=replace-with-a-long-random-secret-before-remote-use
