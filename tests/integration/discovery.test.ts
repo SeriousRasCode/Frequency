@@ -29,7 +29,11 @@ beforeAll(async () => {
     "0004_manual_dedup.sql",
   ])
     await db.exec(readFileSync(`migrations/${file}`, "utf8"));
-  for (const file of ["0005_daily_frequency.sql", "0006_wavelength.sql"])
+  for (const file of [
+    "0005_daily_frequency.sql",
+    "0006_wavelength.sql",
+    "0007_diary_collections.sql",
+  ])
     for (const statement of readFileSync(`migrations/${file}`, "utf8")
       .split(";")
       .map((v) => v.trim())
