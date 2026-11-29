@@ -3,6 +3,14 @@ import { useTranslation } from "react-i18next";
 const content = {
   en: {
     review: "Pilot policy draft for review before public launch.",
+    matchPrivacy: [
+      "Frequency Match",
+      "A Match invitation lasts seven days and can be forwarded by anyone with its link. We store each registered participant's answers and consent. Only the two participants can see comparison results, and only after both have answered and consented. Either participant can withdraw result sharing; this prevents future access but cannot erase a result someone already copied. Account deletion removes matches involving that account.",
+    ],
+    matchTerms: [
+      "Match results",
+      "Frequency Match compares answers for entertainment only. It does not measure compatibility, personality or mental health. Share an invitation or copied result only when you choose to.",
+    ],
     privacy: {
       title: "Privacy",
       sections: [
@@ -47,6 +55,14 @@ const content = {
     },
   },
   am: {
+    matchPrivacy: [
+      "የሙዚቃ ግንኙነት",
+      "የግብዣ አገናኙ ለሰባት ቀናት ይቆያል፤ አገናኙ ያለው ሰው ለሌላ ሊያስተላልፈው ይችላል። የተመዘገቡ ሁለት ተሳታፊዎች መልሶችና ፈቃድ ይቀመጣሉ። ሁለቱም ከመለሱና ከተስማሙ በኋላ ብቻ ውጤት ይታያል። ፈቃድ መመለስ ወደፊት መዳረስን ያቆማል፤ ቀድሞ የተቀዳ ውጤትን ግን አያጠፋም። መለያ ሲሰረዝ የተያያዙ ግንኙነቶች ይሰረዛሉ።",
+    ],
+    matchTerms: [
+      "የግንኙነት ውጤቶች",
+      "የሙዚቃ ግንኙነት መልሶችን ለመዝናኛ ብቻ ያነጻጽራል። የተስማሚነት፣ የስብዕና ወይም የአእምሮ ጤና መለኪያ አይደለም። ግብዣን ወይም የተቀዳ ውጤትን ከፈለጉ ብቻ ያጋሩ።",
+    ],
     review: "ይህ ለሕዝብ ከመክፈቱ በፊት ለግምገማ የቀረበ ረቂቅ ነው።",
     privacy: {
       title: "ግላዊነት",
@@ -111,6 +127,22 @@ export function PolicyPage({ kind }: { kind: "privacy" | "terms" }) {
           <p>{body}</p>
         </section>
       ))}
+      <section>
+        <h2>
+          {
+            content[language][
+              kind === "privacy" ? "matchPrivacy" : "matchTerms"
+            ][0]
+          }
+        </h2>
+        <p>
+          {
+            content[language][
+              kind === "privacy" ? "matchPrivacy" : "matchTerms"
+            ][1]
+          }
+        </p>
+      </section>
       <p>
         <a href="mailto:tedroszion@gmail.com">tedroszion@gmail.com</a>
       </p>
