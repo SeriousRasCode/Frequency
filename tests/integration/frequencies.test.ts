@@ -73,6 +73,11 @@ beforeAll(async () => {
     .map((part) => part.trim())
     .filter(Boolean))
     await db.prepare(statement).run();
+  for (const statement of readFileSync("migrations/0010_match.sql", "utf8")
+    .split(";")
+    .map((part) => part.trim())
+    .filter(Boolean))
+    await db.prepare(statement).run();
   trackId = (
     await createManualTrack(db, {
       title: `Test ${crypto.randomUUID()}`,
