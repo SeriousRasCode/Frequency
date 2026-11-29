@@ -14,6 +14,7 @@ import { CatalogSearch } from "../components/CatalogSearch";
 import { AccountPage } from "../components/AccountPage";
 import { DailyFrequency } from "../components/DailyFrequency";
 import { Wavelength, CatalogDetail } from "../components/Wavelength";
+import { Diary, Collections } from "../components/DiaryCollections";
 import { saveAccountPreference } from "../lib/preferences";
 import { useAppearance } from "../hooks/useAppearance";
 import "../locales/i18n";
@@ -158,22 +159,8 @@ function AppShell() {
                 <SectionPage title="pulse" description="pulseDescription" />
               }
             />
-            <Route
-              path="/diary"
-              element={
-                <SectionPage
-                  title="diary"
-                  description="diaryDescription"
-                  links={[["/diary/calendar", "calendar"]]}
-                />
-              }
-            />
-            <Route
-              path="/diary/calendar"
-              element={
-                <SectionPage title="calendar" description="diaryDescription" />
-              }
-            />
+            <Route path="/diary" element={<Diary />} />
+            <Route path="/diary/calendar" element={<Diary calendar />} />
             <Route
               path="/unspoken"
               element={
@@ -201,15 +188,7 @@ function AppShell() {
                 <SectionPage title="match" description="futureDescription" />
               }
             />
-            <Route
-              path="/collections"
-              element={
-                <SectionPage
-                  title="collections"
-                  description="collectionsDescription"
-                />
-              }
-            />
+            <Route path="/collections" element={<Collections />} />
             <Route path="/track/:id" element={<CatalogDetail kind="track" />} />
             <Route
               path="/artist/:id"
