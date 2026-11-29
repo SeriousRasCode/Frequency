@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import {
   BrowserRouter,
   Link,
@@ -10,16 +10,61 @@ import {
 import { useTranslation } from "react-i18next";
 import { healthResponseSchema } from "../../shared/contracts/health";
 import { EmptyState, OfflineBanner } from "../components/States";
-import { CatalogSearch } from "../components/CatalogSearch";
-import { AccountPage } from "../components/AccountPage";
-import { DailyFrequency } from "../components/DailyFrequency";
 import { Wavelength, CatalogDetail } from "../components/Wavelength";
-import { Diary, Collections } from "../components/DiaryCollections";
-import { Unspoken, LetterReceiver } from "../components/Unspoken";
-import { PulseView, AdminView } from "../components/PulseAdmin";
 import { saveAccountPreference } from "../lib/preferences";
 import { useAppearance } from "../hooks/useAppearance";
 import "../locales/i18n";
+
+const CatalogSearch = lazy(() =>
+  import("../components/CatalogSearch").then((module) => ({
+    default: module.CatalogSearch,
+  })),
+);
+const AccountPage = lazy(() =>
+  import("../components/AccountPage").then((module) => ({
+    default: module.AccountPage,
+  })),
+);
+const DailyFrequency = lazy(() =>
+  import("../components/DailyFrequency").then((module) => ({
+    default: module.DailyFrequency,
+  })),
+);
+const Diary = lazy(() =>
+  import("../components/DiaryCollections").then((module) => ({
+    default: module.Diary,
+  })),
+);
+const Collections = lazy(() =>
+  import("../components/DiaryCollections").then((module) => ({
+    default: module.Collections,
+  })),
+);
+const Unspoken = lazy(() =>
+  import("../components/Unspoken").then((module) => ({
+    default: module.Unspoken,
+  })),
+);
+const LetterReceiver = lazy(() =>
+  import("../components/Unspoken").then((module) => ({
+    default: module.LetterReceiver,
+  })),
+);
+const PulseView = lazy(() =>
+  import("../components/PulseAdmin").then((module) => ({
+    default: module.PulseView,
+  })),
+);
+const AdminView = lazy(() =>
+  import("../components/PulseAdmin").then((module) => ({
+    default: module.AdminView,
+  })),
+);
+const PolicyPage = lazy(() =>
+  import("../components/Policies").then((module) => ({
+    default: module.PolicyPage,
+  })),
+);
 
 type HealthState = "checking" | "ready" | "unavailable";
 const mainNavigation = [
@@ -150,59 +195,54 @@ function AppShell() {
           </div>
         </header>
         <main id="main-content" tabIndex={-1}>
-          <Routes>
-            <Route path="/" element={<Home health={health} />} />
-            <Route path="/wavelength" element={<Wavelength />} />
-            <Route path="/create" element={<DailyFrequency />} />
-            <Route path="/explore" element={<CatalogSearch />} />
-            <Route path="/pulse" element={<PulseView />} />
-            <Route path="/diary" element={<Diary />} />
-            <Route path="/diary/calendar" element={<Diary calendar />} />
-            <Route path="/unspoken" element={<Unspoken />} />
-            <Route path="/letter/:token" element={<LetterReceiver />} />
-            <Route
-              path="/match"
-              element={
-                <SectionPage title="match" description="futureDescription" />
-              }
-            />
-            <Route
-              path="/match/:token"
-              element={
-                <SectionPage title="match" description="futureDescription" />
-              }
-            />
-            <Route path="/collections" element={<Collections />} />
-            <Route path="/track/:id" element={<CatalogDetail kind="track" />} />
-            <Route
-              path="/artist/:id"
-              element={<CatalogDetail kind="artist" />}
-            />
-            <Route path="/profile" element={<AccountPage />} />
-            <Route path="/settings" element={<AccountPage settings />} />
-            <Route path="/admin" element={<AdminView />} />
-            <Route
-              path="/privacy"
-              element={
-                <SectionPage title="privacy" description="policyUnavailable" />
-              }
-            />
-            <Route
-              path="/terms"
-              element={
-                <SectionPage title="terms" description="policyUnavailable" />
-              }
-            />
-            <Route
-              path="*"
-              element={
-                <SectionPage
-                  title="notFound"
-                  description="notFoundDescription"
-                />
-              }
-            />
-          </Routes>
+          <Suspense fallback={<p role="status">{t("loading")}</p>}>
+            <Routes>
+              <Route path="/" element={<Home health={health} />} />
+              <Route path="/wavelength" element={<Wavelength />} />
+              <Route path="/create" element={<DailyFrequency />} />
+              <Route path="/explore" element={<CatalogSearch />} />
+              <Route path="/pulse" element={<PulseView />} />
+              <Route path="/diary" element={<Diary />} />
+              <Route path="/diary/calendar" element={<Diary calendar />} />
+              <Route path="/unspoken" element={<Unspoken />} />
+              <Route path="/letter/:token" element={<LetterReceiver />} />
+              <Route
+                path="/match"
+                element={
+                  <SectionPage title="match" description="futureDescription" />
+                }
+              />
+              <Route
+                path="/match/:token"
+                element={
+                  <SectionPage title="match" description="futureDescription" />
+                }
+              />
+              <Route path="/collections" element={<Collections />} />
+              <Route
+                path="/track/:id"
+                element={<CatalogDetail kind="track" />}
+              />
+              <Route
+                path="/artist/:id"
+                element={<CatalogDetail kind="artist" />}
+              />
+              <Route path="/profile" element={<AccountPage />} />
+              <Route path="/settings" element={<AccountPage settings />} />
+              <Route path="/admin" element={<AdminView />} />
+              <Route path="/privacy" element={<PolicyPage kind="privacy" />} />
+              <Route path="/terms" element={<PolicyPage kind="terms" />} />
+              <Route
+                path="*"
+                element={
+                  <SectionPage
+                    title="notFound"
+                    description="notFoundDescription"
+                  />
+                }
+              />
+            </Routes>
+          </Suspense>
         </main>
         <footer className="footer">
           <span>{t("footer")}</span>
