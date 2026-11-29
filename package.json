@@ -8,6 +8,7 @@
     "dev": "vite build && concurrently -k \"wrangler dev --local --port 8787\" \"vite --host 127.0.0.1 --port 5173\"",
     "build:client": "vite build",
     "build": "tsc -b && vite build && wrangler deploy --dry-run --outdir dist-worker",
+    "verify:artifact": "node scripts/verify-artifact.mjs",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "tsc -b",
