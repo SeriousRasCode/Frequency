@@ -16,6 +16,7 @@ import { DailyFrequency } from "../components/DailyFrequency";
 import { Wavelength, CatalogDetail } from "../components/Wavelength";
 import { Diary, Collections } from "../components/DiaryCollections";
 import { Unspoken, LetterReceiver } from "../components/Unspoken";
+import { PulseView, AdminView } from "../components/PulseAdmin";
 import { saveAccountPreference } from "../lib/preferences";
 import { useAppearance } from "../hooks/useAppearance";
 import "../locales/i18n";
@@ -154,12 +155,7 @@ function AppShell() {
             <Route path="/wavelength" element={<Wavelength />} />
             <Route path="/create" element={<DailyFrequency />} />
             <Route path="/explore" element={<CatalogSearch />} />
-            <Route
-              path="/pulse"
-              element={
-                <SectionPage title="pulse" description="pulseDescription" />
-              }
-            />
+            <Route path="/pulse" element={<PulseView />} />
             <Route path="/diary" element={<Diary />} />
             <Route path="/diary/calendar" element={<Diary calendar />} />
             <Route path="/unspoken" element={<Unspoken />} />
@@ -184,12 +180,7 @@ function AppShell() {
             />
             <Route path="/profile" element={<AccountPage />} />
             <Route path="/settings" element={<AccountPage settings />} />
-            <Route
-              path="/admin"
-              element={
-                <SectionPage title="admin" description="adminUnavailable" />
-              }
-            />
+            <Route path="/admin" element={<AdminView />} />
             <Route
               path="/privacy"
               element={
