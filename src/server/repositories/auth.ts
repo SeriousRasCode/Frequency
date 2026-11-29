@@ -172,17 +172,57 @@ export async function exportAccount(db: D1Database, userId: string) {
       .bind(userId)
       .all()
   ).results;
+  const [resonances, savedTracks, blocks, reports] = await Promise.all([
+    db
+      .prepare(
+        "SELECT frequency_id AS frequencyId,created_at AS createdAt FROM resonances WHERE user_id=? ORDER BY created_at DESC LIMIT 10000",
+      )
+      .bind(userId)
+      .all(),
+    db
+      .prepare(
+        "SELECT track_id AS trackId,created_at AS createdAt FROM saved_tracks WHERE user_id=? ORDER BY created_at DESC LIMIT 10000",
+      )
+      .bind(userId)
+      .all(),
+    db
+      .prepare(
+        "SELECT blocked_id AS blockedId,created_at AS createdAt FROM blocks WHERE blocker_id=? ORDER BY created_at DESC LIMIT 10000",
+      )
+      .bind(userId)
+      .all(),
+    db
+      .prepare(
+        "SELECT target_type AS targetType,target_id AS targetId,reason,status,created_at AS createdAt FROM reports WHERE reporter_id=? ORDER BY created_at DESC LIMIT 10000",
+      )
+      .bind(userId)
+      .all(),
+  ]);
   return {
     exportedAt: new Date().toISOString(),
     user,
     frequencies,
     frequencyMoods,
+    resonances: resonances.results,
+    savedTracks: savedTracks.results,
+    blocks: blocks.results,
+    reports: reports.results,
   };
 }
 
 export async function deleteAccount(db: D1Database, userId: string) {
   const now = Date.now();
   await db.batch([
+    db.prepare("DELETE FROM reports WHERE reporter_id=?").bind(userId),
+    db
+      .prepare("DELETE FROM blocks WHERE blocker_id=? OR blocked_id=?")
+      .bind(userId, userId),
+    db
+      .prepare(
+        "DELETE FROM resonances WHERE user_id=? OR frequency_id IN (SELECT id FROM frequencies WHERE user_id=?)",
+      )
+      .bind(userId, userId),
+    db.prepare("DELETE FROM saved_tracks WHERE user_id=?").bind(userId),
     db.prepare("DELETE FROM active_frequencies WHERE user_id=?").bind(userId),
     db.prepare("DELETE FROM frequencies WHERE user_id=?").bind(userId),
     db
