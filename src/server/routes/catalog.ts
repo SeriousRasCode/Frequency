@@ -38,6 +38,27 @@ catalog.get("/tracks/:id", async (c) => {
   const track = await trackById(c.env.DB, c.req.param("id"));
   return track ? c.json({ success: true, data: track }) : c.notFound();
 });
+catalog.get("/artists/:id", async (c) => {
+  if (!id.safeParse(c.req.param("id")).success) return c.notFound();
+  const artist = await c.env.DB.prepare(
+    "SELECT id,name FROM artists WHERE id=? LIMIT 1",
+  )
+    .bind(c.req.param("id"))
+    .first<{ id: string; name: string }>();
+  return artist ? c.json({ success: true, data: artist }) : c.notFound();
+});
+catalog.get("/artists/:id/tracks", async (c) => {
+  if (!id.safeParse(c.req.param("id")).success) return c.notFound();
+  const rows = await c.env.DB.prepare(
+    "SELECT t.id FROM track_artists ta JOIN tracks t ON t.id=ta.track_id WHERE ta.artist_id=? AND t.status='active' ORDER BY t.normalized_title,t.id LIMIT 50",
+  )
+    .bind(c.req.param("id"))
+    .all<{ id: string }>();
+  const items = (
+    await Promise.all(rows.results.map((r) => trackById(c.env.DB, r.id)))
+  ).filter((v): v is NonNullable<typeof v> => v !== null);
+  return c.json({ success: true, data: { items, nextCursor: null } });
+});
 catalog.get("/moods", async (c) =>
   c.json({
     success: true,
