@@ -4,7 +4,6 @@
 
 Frequency is a music-centered place to express a moment, discover songs through shared feelings, keep private memories, and send a song letter. It is guest-first and available in English and Amharic. Frequency does not stream audio, offer dating, or rank people by popularity.
 
-**Creator: Tedros Teshome.**
 
 ## What works
 
