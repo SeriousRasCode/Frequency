@@ -1,0 +1,11 @@
+PRAGMA foreign_keys = ON;
+CREATE TABLE auth_accounts (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, provider TEXT NOT NULL CHECK(provider IN ('google')), provider_account_id TEXT NOT NULL, UNIQUE(provider,provider_account_id));
+CREATE INDEX auth_accounts_user ON auth_accounts(user_id);
+CREATE TABLE sessions (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, token_hash TEXT NOT NULL UNIQUE, csrf_hash TEXT NOT NULL, expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL, revoked_at INTEGER);
+CREATE INDEX sessions_user ON sessions(user_id,revoked_at);
+CREATE INDEX sessions_expiry ON sessions(expires_at);
+CREATE TABLE user_preferences (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, locale TEXT NOT NULL DEFAULT 'en' CHECK(locale IN ('en','am')), theme TEXT NOT NULL DEFAULT 'dark' CHECK(theme IN ('dark','light','system')), timezone TEXT NOT NULL DEFAULT 'UTC', country_opt_in INTEGER NOT NULL DEFAULT 0 CHECK(country_opt_in IN (0,1)));
+CREATE TABLE oauth_challenges (state_hash TEXT PRIMARY KEY, session_id TEXT REFERENCES sessions(id) ON DELETE CASCADE, code_verifier TEXT NOT NULL, nonce TEXT NOT NULL, expires_at INTEGER NOT NULL);
+CREATE INDEX oauth_challenges_expiry ON oauth_challenges(expires_at);
+CREATE TABLE rate_limits (bucket TEXT PRIMARY KEY, window_start INTEGER NOT NULL, count INTEGER NOT NULL);
+CREATE INDEX rate_limits_window ON rate_limits(window_start);
