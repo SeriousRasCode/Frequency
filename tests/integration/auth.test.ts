@@ -12,6 +12,7 @@ import {
   readSession,
 } from "../../src/server/repositories/auth";
 import { createManualTrack } from "../../src/server/repositories/catalog";
+import { app } from "../../src/server/app";
 
 let db: D1Database;
 let dispose: () => Promise<void>;
@@ -134,6 +135,77 @@ describe("authentication on local D1", () => {
     await deleteAccount(db, one.userId);
     expect(await readSession(db, one.token)).toBeNull();
     expect((await readSelf(db, two.userId))?.displayName).toBe("Secret");
+  });
+  it("exports every page of owned history", async () => {
+    const guest = await createGuest(db);
+    const track = await createManualTrack(db, {
+      title: `Export ${crypto.randomUUID()}`,
+      artists: ["Local Artist"],
+    });
+    for (let start = 0; start < 501; start += 100) {
+      const statements = Array.from(
+        { length: Math.min(100, 501 - start) },
+        (_, offset) => {
+          const now = Date.now() + start + offset;
+          return db
+            .prepare(
+              "INSERT INTO frequencies(id,user_id,track_id,visibility,status,created_at,expires_at,updated_at) VALUES(?,?,?,'private','archived',?,?,?)",
+            )
+            .bind(
+              crypto.randomUUID(),
+              guest.userId,
+              track.id,
+              now,
+              now + 86400000,
+              now,
+            );
+        },
+      );
+      await db.batch(statements);
+    }
+    const exported = await exportAccount(db, guest.userId);
+    expect(exported.frequencies).toHaveLength(501);
+    expect(exported.frequencies.every((row) => row.trackId === track.id)).toBe(
+      true,
+    );
+  }, 30000);
+  it("lets restricted accounts sign out and delete their data", async () => {
+    const signingOut = await createGuest(db);
+    const restricted = await createGuest(db);
+    await db
+      .prepare("UPDATE users SET restricted_until=? WHERE id IN (?,?)")
+      .bind(Date.now() + 86400000, restricted.userId, signingOut.userId)
+      .run();
+    const logout = await app.request(
+      "http://localhost/api/v1/auth/logout",
+      {
+        method: "POST",
+        headers: {
+          Origin: "http://localhost",
+          Cookie: `frequency_session=${signingOut.token}`,
+          "X-CSRF-Token": signingOut.csrf,
+        },
+      },
+      { DB: db, ASSETS: {} as Fetcher },
+    );
+    expect(logout.status).toBe(200);
+    expect(await readSession(db, signingOut.token)).toBeNull();
+    const headers = {
+      Origin: "http://localhost",
+      Cookie: `frequency_session=${restricted.token}`,
+      "X-CSRF-Token": restricted.csrf,
+    };
+    const response = await app.request(
+      "http://localhost/api/v1/me",
+      {
+        method: "DELETE",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmation: "DELETE" }),
+      },
+      { DB: db, ASSETS: {} as Fetcher },
+    );
+    expect(response.status).toBe(200);
+    expect(await readSession(db, restricted.token)).toBeNull();
   });
   it("deduplicates simultaneous manual track writes", async () => {
     const input = {
