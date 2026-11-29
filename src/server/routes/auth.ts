@@ -12,6 +12,7 @@ import {
   takeRateLimit,
 } from "../repositories/auth";
 import type { Session } from "../repositories/auth";
+import { validTimezone } from "../services/calendar";
 import {
   boundedJson,
   clearSessionCookie,
@@ -48,7 +49,7 @@ const preferencesPatch = z
   .object({
     locale: z.enum(["en", "am"]).optional(),
     theme: z.enum(["dark", "light", "system"]).optional(),
-    timezone: z.string().min(1).max(100).optional(),
+    timezone: z.string().min(1).max(100).refine(validTimezone).optional(),
     countryOptIn: z.boolean().optional(),
   })
   .strict();
