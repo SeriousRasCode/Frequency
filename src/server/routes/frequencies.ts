@@ -4,6 +4,7 @@ import type { Bindings } from "../app";
 import { current, mutation } from "./auth";
 import { boundedJson, fail, sha256 } from "../services/security";
 import { takeRateLimit } from "../repositories/auth";
+import { accessible } from "../repositories/discovery";
 import {
   activeFor,
   byId,
@@ -145,12 +146,7 @@ frequencies.get("/frequencies/:id", async (c) => {
   if (!row || row.status === "removed")
     return fail(c, 404, "NOT_FOUND", "Resource not found");
   const owner = session?.userId === row.userId;
-  if (
-    !owner &&
-    (row.status !== "published" ||
-      row.visibility === "private" ||
-      row.expiresAt <= Date.now())
-  )
+  if (!owner && !(await accessible(c.env.DB, row.id, session?.userId ?? null)))
     return fail(c, 404, "NOT_FOUND", "Resource not found");
   return c.json({
     success: true,
