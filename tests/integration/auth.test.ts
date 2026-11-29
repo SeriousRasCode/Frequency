@@ -47,6 +47,11 @@ beforeAll(async () => {
     .map((part) => part.trim())
     .filter(Boolean))
     await db.prepare(statement).run();
+  for (const statement of readFileSync("migrations/0008_unspoken.sql", "utf8")
+    .split(";")
+    .map((part) => part.trim())
+    .filter(Boolean))
+    await db.prepare(statement).run();
 });
 afterAll(async () => {
   if (dispose) await dispose();
