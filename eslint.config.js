@@ -16,4 +16,14 @@ export default tseslint.config(
     files: ["src/server/**/*.ts"],
     languageOptions: { globals: globals.serviceworker },
   },
+  {
+    files: ["public/sw.js"],
+    languageOptions: {
+      globals: { ...globals.serviceworker, __FREQUENCY_PRECACHE__: "readonly" },
+    },
+  },
+  {
+    files: ["scripts/**/*.mjs"],
+    languageOptions: { globals: globals.node },
+  },
 );
