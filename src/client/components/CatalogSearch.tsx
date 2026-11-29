@@ -10,6 +10,9 @@ type Track = {
 export function CatalogSearch() {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
+  const [manualTitle, setManualTitle] = useState("");
+  const [manualArtist, setManualArtist] = useState("");
+  const [manualMessage, setManualMessage] = useState("");
   const [tracks, setTracks] = useState<Track[]>([]);
   const [status, setStatus] = useState<
     "idle" | "loading" | "empty" | "error" | "results"
@@ -28,6 +31,35 @@ export function CatalogSearch() {
       setStatus(payload.data.items.length ? "results" : "empty");
     } catch {
       setStatus("error");
+    }
+  }
+  async function addManual(event: React.FormEvent) {
+    event.preventDefault();
+    setManualMessage("");
+    try {
+      const csrfResponse = await fetch("/api/v1/auth/csrf", {
+        cache: "no-store",
+      });
+      if (!csrfResponse.ok) throw new Error(t("manualNeedsGuest"));
+      const csrf: { data: { csrfToken: string } } = await csrfResponse.json();
+      const response = await fetch("/api/v1/tracks/manual", {
+        method: "POST",
+        cache: "no-store",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrf.data.csrfToken,
+        },
+        body: JSON.stringify({ title: manualTitle, artists: [manualArtist] }),
+      });
+      const payload: { data?: Track; error?: { message: string } } =
+        await response.json();
+      if (!response.ok || !payload.data)
+        throw new Error(payload.error?.message ?? t("searchUnavailable"));
+      setTracks([payload.data]);
+      setStatus("results");
+      setManualMessage(t("manualSaved"));
+    } catch (error) {
+      setManualMessage(String(error));
     }
   }
   return (
@@ -79,6 +111,34 @@ export function CatalogSearch() {
           ))}
         </ul>
       )}
+      <form
+        onSubmit={(event) => void addManual(event)}
+        className="manual-track-form"
+      >
+        <h2>{t("addTrackManually")}</h2>
+        <label htmlFor="manual-title">{t("songTitle")}</label>
+        <input
+          id="manual-title"
+          required
+          maxLength={200}
+          value={manualTitle}
+          onChange={(event) => setManualTitle(event.target.value)}
+        />
+        <label htmlFor="manual-artist">{t("artistName")}</label>
+        <input
+          id="manual-artist"
+          required
+          maxLength={200}
+          value={manualArtist}
+          onChange={(event) => setManualArtist(event.target.value)}
+        />
+        <button type="submit">{t("addTrack")}</button>
+        {manualMessage && (
+          <p role="status">
+            {manualMessage} <Link to="/profile">{t("you")}</Link>
+          </p>
+        )}
+      </form>
     </section>
   );
 }
