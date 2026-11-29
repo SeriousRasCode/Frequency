@@ -531,3 +531,44 @@ dialog::backdrop {
     scroll-behavior: auto;
   }
 }
+.account-stack,
+.manual-track-form {
+  display: grid;
+  gap: 12px;
+  max-width: 560px;
+  margin-top: 24px;
+}
+.account-stack form {
+  display: grid;
+  gap: 12px;
+  padding: 20px 0;
+  border-top: 1px solid var(--border, #555);
+}
+.account-stack input,
+.account-stack select,
+.manual-track-form input {
+  min-height: 44px;
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--surface, #15151c);
+  color: inherit;
+  border: 1px solid currentColor;
+}
+.account-stack button,
+.manual-track-form button,
+.account-page button {
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.account-stack .checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.account-stack .checkbox-label input {
+  width: 24px;
+  min-height: 24px;
+}
