@@ -9,7 +9,12 @@ type Row = {
   country: string | null;
   createdAt: number;
 };
-type Aggregate = { key: string; posts: number; contributors: number };
+type Aggregate = {
+  key: string;
+  label: string;
+  posts: number;
+  contributors: number;
+};
 type Pulse = {
   date: string;
   through: number;
@@ -32,11 +37,33 @@ function published(map: Map<string, Set<string>>, limit = 20): Aggregate[] {
     .filter(([, people]) => people.size >= PULSE_MIN_PEOPLE)
     .map(([key, people]) => ({
       key,
+      label: key,
       posts: people.size,
       contributors: people.size,
     }))
     .sort((a, b) => b.posts - a.posts || a.key.localeCompare(b.key))
     .slice(0, limit);
+}
+
+async function labeled(
+  db: D1Database,
+  kind: "moods" | "tracks" | "artists" | "genres",
+  rows: Aggregate[],
+  locale: "en" | "am",
+) {
+  if (!rows.length) return rows;
+  const keys = rows.map((row) => row.key);
+  const placeholders = keys.map(() => "?").join(",");
+  const query =
+    kind === "moods" || kind === "genres"
+      ? `SELECT base.id,COALESCE(tr.label,base.name) AS label FROM ${kind} base LEFT JOIN ${kind === "moods" ? "mood_translations" : "genre_translations"} tr ON tr.${kind === "moods" ? "mood_id" : "genre_id"}=base.id AND tr.locale=? WHERE base.id IN (${placeholders})`
+      : `SELECT id,${kind === "tracks" ? "title" : "name"} AS label FROM ${kind} WHERE id IN (${placeholders})`;
+  const result = await db
+    .prepare(query)
+    .bind(...(kind === "moods" || kind === "genres" ? [locale] : []), ...keys)
+    .all<{ id: string; label: string }>();
+  const labels = new Map(result.results.map((row) => [row.id, row.label]));
+  return rows.map((row) => ({ ...row, label: labels.get(row.key) ?? row.key }));
 }
 
 // Each pass reads at most 10,001 eligible posts. If that ceiling is reached we fail closed
@@ -45,6 +72,7 @@ function published(map: Map<string, Set<string>>, limit = 20): Aggregate[] {
 export async function pulseToday(
   db: D1Database,
   now = Date.now(),
+  locale: "en" | "am" = "en",
 ): Promise<Pulse | null> {
   const date = new Date(now).toISOString().slice(0, 10);
   const start = Date.parse(`${date}T00:00:00.000Z`);
@@ -143,10 +171,10 @@ export async function pulseToday(
     through: now,
     minimumContributors: PULSE_MIN_PEOPLE,
     total: total >= PULSE_MIN_PEOPLE ? total : null,
-    moods: published(maps.moods),
-    tracks: published(maps.tracks),
-    artists: published(maps.artists),
-    genres: published(maps.genres),
+    moods: await labeled(db, "moods", published(maps.moods), locale),
+    tracks: await labeled(db, "tracks", published(maps.tracks), locale),
+    artists: await labeled(db, "artists", published(maps.artists), locale),
+    genres: await labeled(db, "genres", published(maps.genres), locale),
     countries: published(maps.countries),
   };
 }
