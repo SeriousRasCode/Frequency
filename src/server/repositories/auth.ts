@@ -154,101 +154,157 @@ export async function takeRateLimit(
   return result !== null;
 }
 
+async function exportRows(
+  db: D1Database,
+  userId: string,
+  select: string,
+  source: string,
+  owner: string,
+  alias: string,
+) {
+  const rows: Record<string, unknown>[] = [];
+  let cursor = 0;
+  for (;;) {
+    // SQL fragments are fixed call-site constants; only the owner and cursor are bound values.
+    const page = await db
+      .prepare(
+        `SELECT ${select},${alias}.rowid AS exportCursor FROM ${source} WHERE ${owner}=? AND ${alias}.rowid>? ORDER BY ${alias}.rowid LIMIT 500`,
+      )
+      .bind(userId, cursor)
+      .all<Record<string, unknown> & { exportCursor: number }>();
+    for (const { exportCursor, ...row } of page.results) {
+      cursor = exportCursor;
+      rows.push(row);
+    }
+    if (page.results.length < 500) return rows;
+  }
+}
+
 export async function exportAccount(db: D1Database, userId: string) {
   const user = await readSelf(db, userId);
-  const frequencies = (
-    await db
-      .prepare(
-        "SELECT id,track_id AS trackId,thought,private_note AS privateNote,visibility,status,created_at AS createdAt,expires_at AS expiresAt,updated_at AS updatedAt,version FROM frequencies WHERE user_id=? ORDER BY created_at DESC,id DESC LIMIT 10000",
-      )
-      .bind(userId)
-      .all()
-  ).results;
-  const frequencyMoods = (
-    await db
-      .prepare(
-        "SELECT fm.frequency_id AS frequencyId,fm.mood_id AS moodId FROM frequency_moods fm JOIN frequencies f ON f.id=fm.frequency_id WHERE f.user_id=? ORDER BY fm.frequency_id LIMIT 30000",
-      )
-      .bind(userId)
-      .all()
-  ).results;
-  const [resonances, savedTracks, blocks, reports] = await Promise.all([
-    db
-      .prepare(
-        "SELECT frequency_id AS frequencyId,created_at AS createdAt FROM resonances WHERE user_id=? ORDER BY created_at DESC LIMIT 10000",
-      )
-      .bind(userId)
-      .all(),
-    db
-      .prepare(
-        "SELECT track_id AS trackId,created_at AS createdAt FROM saved_tracks WHERE user_id=? ORDER BY created_at DESC LIMIT 10000",
-      )
-      .bind(userId)
-      .all(),
-    db
-      .prepare(
-        "SELECT blocked_id AS blockedId,created_at AS createdAt FROM blocks WHERE blocker_id=? ORDER BY created_at DESC LIMIT 10000",
-      )
-      .bind(userId)
-      .all(),
-    db
-      .prepare(
-        "SELECT target_type AS targetType,target_id AS targetId,reason,status,created_at AS createdAt FROM reports WHERE reporter_id=? ORDER BY created_at DESC LIMIT 10000",
-      )
-      .bind(userId)
-      .all(),
+  const [
+    frequencies,
+    frequencyMoods,
+    resonances,
+    savedTracks,
+    collections,
+    collectionTracks,
+    songLetters,
+    letterReports,
+    blocks,
+    reports,
+  ] = await Promise.all([
+    exportRows(
+      db,
+      userId,
+      "f.id,f.track_id AS trackId,f.thought,f.private_note AS privateNote,f.visibility,f.status,f.created_at AS createdAt,f.expires_at AS expiresAt,f.updated_at AS updatedAt,f.version",
+      "frequencies f",
+      "f.user_id",
+      "f",
+    ),
+    exportRows(
+      db,
+      userId,
+      "fm.frequency_id AS frequencyId,fm.mood_id AS moodId",
+      "frequency_moods fm JOIN frequencies f ON f.id=fm.frequency_id",
+      "f.user_id",
+      "fm",
+    ),
+    exportRows(
+      db,
+      userId,
+      "r.frequency_id AS frequencyId,r.created_at AS createdAt",
+      "resonances r",
+      "r.user_id",
+      "r",
+    ),
+    exportRows(
+      db,
+      userId,
+      "s.track_id AS trackId,s.created_at AS createdAt",
+      "saved_tracks s",
+      "s.user_id",
+      "s",
+    ),
+    exportRows(
+      db,
+      userId,
+      "c.id,c.title,c.visibility,c.created_at AS createdAt,c.updated_at AS updatedAt",
+      "collections c",
+      "c.user_id",
+      "c",
+    ),
+    exportRows(
+      db,
+      userId,
+      "ct.collection_id AS collectionId,ct.track_id AS trackId,ct.position,ct.added_at AS addedAt",
+      "collection_tracks ct JOIN collections c ON c.id=ct.collection_id",
+      "c.user_id",
+      "ct",
+    ),
+    exportRows(
+      db,
+      userId,
+      "l.id,l.track_id AS trackId,l.message,l.signed,l.created_at AS createdAt,l.expires_at AS expiresAt,l.revoked_at AS revokedAt",
+      "song_letters l",
+      "l.sender_id",
+      "l",
+    ),
+    exportRows(
+      db,
+      userId,
+      "lr.letter_id AS letterId,lr.reason,lr.status,lr.created_at AS createdAt",
+      "letter_reports lr",
+      "lr.reporter_id",
+      "lr",
+    ),
+    exportRows(
+      db,
+      userId,
+      "b.blocked_id AS blockedId,b.created_at AS createdAt",
+      "blocks b",
+      "b.blocker_id",
+      "b",
+    ),
+    exportRows(
+      db,
+      userId,
+      "r.target_type AS targetType,r.target_id AS targetId,r.reason,r.status,r.created_at AS createdAt",
+      "reports r",
+      "r.reporter_id",
+      "r",
+    ),
   ]);
-  const collections = (
-    await db
-      .prepare(
-        "SELECT id,title,visibility,created_at AS createdAt,updated_at AS updatedAt FROM collections WHERE user_id=? ORDER BY created_at DESC,id DESC LIMIT 10000",
-      )
-      .bind(userId)
-      .all()
-  ).results;
-  const collectionTracks = (
-    await db
-      .prepare(
-        "SELECT ct.collection_id AS collectionId,ct.track_id AS trackId,ct.position,ct.added_at AS addedAt FROM collection_tracks ct JOIN collections c ON c.id=ct.collection_id WHERE c.user_id=? ORDER BY ct.collection_id,ct.position LIMIT 10000",
-      )
-      .bind(userId)
-      .all()
-  ).results;
-  const songLetters = (
-    await db
-      .prepare(
-        "SELECT id,track_id AS trackId,message,signed,created_at AS createdAt,expires_at AS expiresAt,revoked_at AS revokedAt FROM song_letters WHERE sender_id=? ORDER BY created_at DESC,id DESC LIMIT 10000",
-      )
-      .bind(userId)
-      .all()
-  ).results;
-  const letterReports = (
-    await db
-      .prepare(
-        "SELECT lr.letter_id AS letterId,lr.reason,lr.status,lr.created_at AS createdAt FROM letter_reports lr WHERE lr.reporter_id=? ORDER BY lr.created_at DESC LIMIT 10000",
-      )
-      .bind(userId)
-      .all()
-  ).results;
   return {
     exportedAt: new Date().toISOString(),
     user,
     frequencies,
     frequencyMoods,
-    resonances: resonances.results,
-    savedTracks: savedTracks.results,
+    resonances,
+    savedTracks,
     collections,
     collectionTracks,
     songLetters,
     letterReports,
-    blocks: blocks.results,
-    reports: reports.results,
+    blocks,
+    reports,
   };
 }
 
 export async function deleteAccount(db: D1Database, userId: string) {
   const now = Date.now();
+  const hashedUserId = await sha256(userId);
   await db.batch([
+    db
+      .prepare("DELETE FROM rate_limits WHERE bucket IN (?,?,?,?,?,?)")
+      .bind(
+        `manual:${hashedUserId}`,
+        `letter:${hashedUserId}`,
+        `publish:${hashedUserId}`,
+        `report:${userId}`,
+        `block:${userId}`,
+        `search:${userId}`,
+      ),
     db
       .prepare("UPDATE audit_logs SET actor_id=NULL WHERE actor_id=?")
       .bind(userId),
