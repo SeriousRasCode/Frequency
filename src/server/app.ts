@@ -3,6 +3,7 @@ import type { HealthResponse } from "../shared/contracts/health";
 import { catalog } from "./routes/catalog";
 import { auth } from "./routes/auth";
 import { frequencies } from "./routes/frequencies";
+import { discovery } from "./routes/discovery";
 
 export type Bindings = {
   DB: D1Database;
@@ -31,6 +32,7 @@ app.get("/api/v1/health", (context) => {
 app.route("/api/v1", catalog);
 app.route("/api/v1", auth);
 app.route("/api/v1", frequencies);
+app.route("/api/v1", discovery);
 
 app.onError((_error, context) =>
   context.json(
