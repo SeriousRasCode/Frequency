@@ -18,6 +18,8 @@ Frequency is a music-centered place to express a moment, discover songs through 
 
 Guest sessions and the local music catalog work without external credentials. Google sign-in is needed for registered-only features such as creating letters and Frequency Match. Google OAuth is available only when the server has a configured client.
 
+To enable Google sign-in, follow the [OAuth setup steps](DEVELOPMENT.md). Local server credentials go in the ignored `.dev.vars` file; production credentials go in Cloudflare Worker secrets. Never paste the client secret into a public issue, chat, or committed file.
+
 ## Run locally
 
 Install Node.js 22 or newer and pnpm 10.28.1. Then run:
