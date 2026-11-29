@@ -198,6 +198,22 @@ export async function exportAccount(db: D1Database, userId: string) {
       .bind(userId)
       .all(),
   ]);
+  const collections = (
+    await db
+      .prepare(
+        "SELECT id,title,visibility,created_at AS createdAt,updated_at AS updatedAt FROM collections WHERE user_id=? ORDER BY created_at DESC,id DESC LIMIT 10000",
+      )
+      .bind(userId)
+      .all()
+  ).results;
+  const collectionTracks = (
+    await db
+      .prepare(
+        "SELECT ct.collection_id AS collectionId,ct.track_id AS trackId,ct.position,ct.added_at AS addedAt FROM collection_tracks ct JOIN collections c ON c.id=ct.collection_id WHERE c.user_id=? ORDER BY ct.collection_id,ct.position LIMIT 10000",
+      )
+      .bind(userId)
+      .all()
+  ).results;
   return {
     exportedAt: new Date().toISOString(),
     user,
@@ -205,6 +221,8 @@ export async function exportAccount(db: D1Database, userId: string) {
     frequencyMoods,
     resonances: resonances.results,
     savedTracks: savedTracks.results,
+    collections,
+    collectionTracks,
     blocks: blocks.results,
     reports: reports.results,
   };
@@ -223,6 +241,7 @@ export async function deleteAccount(db: D1Database, userId: string) {
       )
       .bind(userId, userId),
     db.prepare("DELETE FROM saved_tracks WHERE user_id=?").bind(userId),
+    db.prepare("DELETE FROM collections WHERE user_id=?").bind(userId),
     db.prepare("DELETE FROM active_frequencies WHERE user_id=?").bind(userId),
     db.prepare("DELETE FROM frequencies WHERE user_id=?").bind(userId),
     db
