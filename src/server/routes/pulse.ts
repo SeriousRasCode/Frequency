@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { z } from "zod";
 import type { Bindings } from "../app";
 import { pulseToday } from "../repositories/pulse";
 import { fail } from "../services/security";
@@ -11,7 +12,11 @@ for (const [path, key] of [
   ["/pulse/countries", "countries"],
 ] as const) {
   pulse.get(path, async (c) => {
-    const result = await pulseToday(c.env.DB);
+    const locale = z
+      .enum(["en", "am"])
+      .safeParse(c.req.query("locale") ?? "en");
+    if (!locale.success) return fail(c, 400, "INVALID_INPUT", "Invalid locale");
+    const result = await pulseToday(c.env.DB, Date.now(), locale.data);
     if (!result)
       return fail(
         c,
