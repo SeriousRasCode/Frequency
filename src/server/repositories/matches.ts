@@ -51,23 +51,40 @@ export function questionDto(question: Question) {
     }[],
   };
 }
-export async function createMatch(db: D1Database, creatorId: string) {
+export async function createMatch(
+  db: D1Database,
+  creatorId: string,
+  key: string | null,
+) {
   const id = crypto.randomUUID();
   const token = randomToken();
   const now = Date.now();
-  await db.batch([
-    db
-      .prepare(
-        "INSERT INTO matches(id,creator_id,token_hash,question_version,created_at,expires_at) VALUES(?,?,?,?,?,?)",
-      )
-      .bind(id, creatorId, await sha256(token), 1, now, now + MATCH_MS),
-    db
-      .prepare(
-        "INSERT INTO match_participants(id,match_id,user_id,slot) VALUES(?,?,?,1)",
-      )
-      .bind(crypto.randomUUID(), id, creatorId),
-  ]);
-  return { id, token, expiresAt: now + MATCH_MS };
+  try {
+    await db.batch([
+      db
+        .prepare(
+          "INSERT INTO matches(id,creator_id,token_hash,question_version,created_at,expires_at,idempotency_key) VALUES(?,?,?,?,?,?,?)",
+        )
+        .bind(id, creatorId, await sha256(token), 1, now, now + MATCH_MS, key),
+      db
+        .prepare(
+          "INSERT INTO match_participants(id,match_id,user_id,slot) VALUES(?,?,?,1)",
+        )
+        .bind(crypto.randomUUID(), id, creatorId),
+    ]);
+  } catch (error) {
+    if (key) {
+      const existing = await db
+        .prepare(
+          "SELECT id FROM matches WHERE creator_id=? AND idempotency_key=?",
+        )
+        .bind(creatorId, key)
+        .first();
+      if (existing) return { status: "conflict" as const };
+    }
+    throw error;
+  }
+  return { status: "created" as const, id, token, expiresAt: now + MATCH_MS };
 }
 export async function matchByToken(
   db: D1Database,
