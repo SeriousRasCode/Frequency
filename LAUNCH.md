@@ -1,6 +1,6 @@
-# Phase 10 launch runbook
+# Frequency launch runbook
 
-This branch is a local launch candidate. Do not run remote Wrangler commands until deployment is explicitly approved. `wrangler.jsonc` still has the all-zero local D1 ID.
+Remote deployment was approved after Phase 11. The D1 database was created on the confirmed Workers Free account and its ID is tracked in `wrangler.jsonc`. Google OAuth is not configured, so registered-only features remain unavailable in the first deployment.
 
 ## Local release gate
 
@@ -25,6 +25,6 @@ The PWA caches only the generic `/` shell, manifest, icon and versioned build as
 
 ## Remote steps after explicit approval
 
-Use a Cloudflare Free account with no automatic paid upgrade. Create D1 and replace the placeholder ID in `wrangler.jsonc` on a reviewed deployment commit. Set the Google client ID and callback origin, then put `GOOGLE_CLIENT_SECRET` and a random `RATE_LIMIT_SECRET` through `wrangler secret put`; never put secrets in `VITE_*`, git, CI logs or the client bundle. Configure Turnstile only if its approved policy and code are ready. Review every SQL migration, take a protected D1 export or Time Travel checkpoint, run `wrangler d1 migrations apply frequency-db --remote`, then `pnpm build` and `wrangler deploy`. Review the returned `workers.dev` URL before any invitation.
+Use a Cloudflare Free account with no automatic paid upgrade. The D1 ID in `wrangler.jsonc` must match the intended account. Set a random `RATE_LIMIT_SECRET` through `wrangler secret put`; never put secrets in `VITE_*`, git, CI logs or the client bundle. Google OAuth requires a future approved client ID, callback origin and `GOOGLE_CLIENT_SECRET`; until then it stays unavailable. Configure Turnstile only if its approved policy and code are ready. Review every SQL migration, take a protected D1 export or Time Travel checkpoint when the database has user data, run `wrangler d1 migrations apply frequency-db --remote`, then `pnpm build` and `wrangler deploy`. Review the returned `workers.dev` URL before any invitation.
 
 Smoke test on the approved hostname: `/` and manifest over HTTPS; unknown `/api/v1/*` returns JSON 404; guest cookie/CSRF; manual song; anonymous publish and exact 24-hour expiry; private diary/collection isolation; no-login letter and revocation; export and deletion; Pulse suppression; staff-only admin queue; offline draft and no private response in Cache Storage; English/Amharic at 320, 390, 768 and 1440 px; keyboard focus and reduced motion. Test Google callback with real approved credentials. Inspect response headers, D1 row metrics, Worker CPU and request counts. If a smoke check fails, stop invitations and roll back the Worker version; restore database state only under a separately reviewed recovery plan.
