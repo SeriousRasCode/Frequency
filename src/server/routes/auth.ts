@@ -60,13 +60,16 @@ async function current(c: Parameters<typeof sessionToken>[0]) {
 async function mutation(
   c: Parameters<typeof sessionToken>[0],
   session: Session | null,
+  allowRestricted = false,
 ) {
   if (!session) return fail(c, 401, "UNAUTHENTICATED", "A session is required");
-  const restriction = await c.env.DB.prepare(
-    "SELECT restricted_until AS until FROM users WHERE id=?",
-  )
-    .bind(session.userId)
-    .first<{ until: number | null }>();
+  const restriction = allowRestricted
+    ? null
+    : await c.env.DB.prepare(
+        "SELECT restricted_until AS until FROM users WHERE id=?",
+      )
+        .bind(session.userId)
+        .first<{ until: number | null }>();
   if (restriction?.until && restriction.until > Date.now())
     return fail(
       c,
@@ -176,7 +179,7 @@ auth.get("/auth/csrf", async (c) => {
 
 auth.post("/auth/logout", async (c) => {
   const session = await current(c);
-  const error = await mutation(c, session);
+  const error = await mutation(c, session, true);
   if (error) return error;
   await c.env.DB.prepare(
     "UPDATE sessions SET revoked_at=? WHERE id=? AND revoked_at IS NULL",
@@ -272,7 +275,7 @@ auth.get("/me/export", async (c) => {
 
 auth.delete("/me", async (c) => {
   const session = await current(c);
-  const error = await mutation(c, session);
+  const error = await mutation(c, session, true);
   if (error) return error;
   let body: unknown;
   try {
