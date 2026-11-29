@@ -34,6 +34,11 @@ beforeAll(async () => {
     .filter(Boolean)) {
     await db.prepare(statement).run();
   }
+  for (const statement of readFileSync("migrations/0006_wavelength.sql", "utf8")
+    .split(";")
+    .map((part) => part.trim())
+    .filter(Boolean))
+    await db.prepare(statement).run();
 });
 afterAll(async () => {
   if (dispose) await dispose();
