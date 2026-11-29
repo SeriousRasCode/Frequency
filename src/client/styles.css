@@ -615,3 +615,49 @@ dialog::backdrop {
   margin-inline-end: 12px;
   margin-block: 8px;
 }
+.discovery-page .empty-state {
+  margin-block: 24px;
+}
+.discovery-list {
+  display: grid;
+  gap: 28px;
+  margin-block: 24px;
+}
+.discovery-card {
+  padding: 24px 0;
+  border-block-end: 1px solid var(--border, #7775);
+}
+.discovery-card h2 {
+  margin: 4px 0;
+  font-family: "Instrument Serif", serif;
+  font-size: clamp(2rem, 5vw, 3rem);
+}
+.discovery-card blockquote {
+  margin: 20px 0;
+  padding-inline-start: 20px;
+  border-inline-start: 3px solid var(--accent, #8b5cf6);
+}
+.discovery-moods,
+.discovery-reasons {
+  color: var(--muted, #b9b7c4);
+}
+.discovery-actions,
+.explore-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+  margin-block: 20px;
+}
+.discovery-actions button,
+.discovery-actions a {
+  min-height: 44px;
+}
+.explore-filters label {
+  display: grid;
+  gap: 8px;
+  min-width: min(100%, 180px);
+}
+.catalog-detail .discovery-page {
+  margin-block-start: 36px;
+}
