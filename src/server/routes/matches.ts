@@ -41,6 +41,23 @@ matches.post("/matches", async (c) => {
   if (error) return error;
   if (session!.role === "guest")
     return fail(c, 403, "UPGRADE_REQUIRED", "Connect Google to create a match");
+  const key = c.req.header("Idempotency-Key") ?? null;
+  if (key && !/^[A-Za-z0-9_-]{16,128}$/.test(key))
+    return fail(c, 400, "INVALID_INPUT", "Invalid idempotency key");
+  if (key) {
+    const prior = await c.env.DB.prepare(
+      "SELECT id FROM matches WHERE creator_id=? AND idempotency_key=?",
+    )
+      .bind(session!.userId, key)
+      .first();
+    if (prior)
+      return fail(
+        c,
+        409,
+        "IDEMPOTENCY_CONFLICT",
+        "This invitation was already issued; create a new one for a new link",
+      );
+  }
   if (
     !(await takeRateLimit(
       c.env.DB,
@@ -52,7 +69,14 @@ matches.post("/matches", async (c) => {
     c.header("Retry-After", "3600");
     return fail(c, 429, "RATE_LIMITED", "Try again later");
   }
-  const made = await createMatch(c.env.DB, session!.userId);
+  const made = await createMatch(c.env.DB, session!.userId, key);
+  if (made.status === "conflict")
+    return fail(
+      c,
+      409,
+      "IDEMPOTENCY_CONFLICT",
+      "This invitation was already issued; create a new one for a new link",
+    );
   return c.json(
     {
       success: true,
