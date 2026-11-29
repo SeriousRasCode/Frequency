@@ -172,6 +172,8 @@ export const translations = {
     manualSaved: "Song added to the local catalog.",
     composeIntro:
       "Choose a song, one to three feelings, and who can see this moment. A new frequency replaces your active one.",
+    localDraftNotice:
+      "Your unfinished draft stays on this device. It is never published automatically.",
     activeFrequency: "Your active frequency",
     visibility: "Visibility",
     anonymous: "Anonymous",
@@ -416,6 +418,7 @@ export const translations = {
     manualSaved: "ዘፈኑ በአካባቢያዊ ማውጫ ተጨምሯል።",
     composeIntro:
       "ዘፈን፣ ከአንድ እስከ ሶስት ስሜቶች እና ማን እንደሚያየው ይምረጡ። አዲስ መግለጫ የነበረውን ይተካል።",
+    localDraftNotice: "ያልተጠናቀቀ ረቂቅዎ በዚህ መሣሪያ ላይ ይቀመጣል። በራሱ አይታተምም።",
     activeFrequency: "አሁን ያለው መግለጫዎ",
     visibility: "ታይነት",
     anonymous: "ስም የሌለው",
