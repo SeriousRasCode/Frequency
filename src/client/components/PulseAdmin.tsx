@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-type Group = { key: string; posts: number; contributors: number };
+type Group = {
+  key: string;
+  label: string;
+  posts: number;
+  contributors: number;
+};
 type PulseData = {
   date: string;
   through: number;
@@ -46,14 +51,16 @@ async function change(path: string, method: string, body: object) {
 }
 
 export function PulseView() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [pulse, setPulse] = useState<PulseData | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
-    void api<PulseData>("/pulse/today")
+    void api<PulseData>(
+      `/pulse/today?locale=${i18n.language.startsWith("am") ? "am" : "en"}`,
+    )
       .then(setPulse)
       .catch((e: Error) => setError(e.message));
-  }, []);
+  }, [i18n.language]);
   const sections: [
     keyof Pick<
       PulseData,
@@ -99,7 +106,7 @@ export function PulseView() {
                   <tbody>
                     {pulse[key].map((row) => (
                       <tr key={row.key}>
-                        <th scope="row">{row.key}</th>
+                        <th scope="row">{row.label}</th>
                         <td>{row.contributors}</td>
                       </tr>
                     ))}
