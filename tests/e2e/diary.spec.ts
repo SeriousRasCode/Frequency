@@ -64,7 +64,8 @@ test("private diary notes, calendar, saved songs and collection order work at mo
   await page.getByRole("button", { name: "Create collection" }).click();
   await expect(page.getByRole("heading", { name: "Late night" })).toBeVisible();
   for (const song of songs) {
-    await page.getByLabel("Add a saved song").selectOption(song.id);
+    await page.getByRole("combobox", { name: "Add a saved song" }).click();
+    await page.getByRole("option", { name: song.title }).click();
     await page.getByRole("button", { name: "Add song" }).click();
     await expect(
       page.getByRole("button", { name: `Move up ${song.title}` }),
