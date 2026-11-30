@@ -18,6 +18,7 @@ export function CatalogSearch() {
   const [status, setStatus] = useState<
     "idle" | "loading" | "empty" | "error" | "results"
   >("idle");
+  const [manualBusy, setManualBusy] = useState(false);
   async function search(event: React.FormEvent) {
     event.preventDefault();
     if (query.trim().length < 2) return;
@@ -37,10 +38,21 @@ export function CatalogSearch() {
   async function addManual(event: React.FormEvent) {
     event.preventDefault();
     setManualMessage("");
+    setManualBusy(true);
     try {
-      const csrfResponse = await fetch("/api/v1/auth/csrf", {
+      let csrfResponse = await fetch("/api/v1/auth/csrf", {
         cache: "no-store",
       });
+      if (csrfResponse.status === 401) {
+        const guestResponse = await fetch("/api/v1/auth/guest", {
+          method: "POST",
+          cache: "no-store",
+        });
+        if (!guestResponse.ok) throw new Error(t("manualNeedsGuest"));
+        csrfResponse = await fetch("/api/v1/auth/csrf", {
+          cache: "no-store",
+        });
+      }
       if (!csrfResponse.ok) throw new Error(t("manualNeedsGuest"));
       const csrf: { data: { csrfToken: string } } = await csrfResponse.json();
       const response = await fetch("/api/v1/tracks/manual", {
@@ -60,7 +72,11 @@ export function CatalogSearch() {
       setStatus("results");
       setManualMessage(t("manualSaved"));
     } catch (error) {
-      setManualMessage(String(error));
+      setManualMessage(
+        error instanceof Error ? error.message : t("searchUnavailable"),
+      );
+    } finally {
+      setManualBusy(false);
     }
   }
   return (
@@ -90,12 +106,17 @@ export function CatalogSearch() {
       </form>
       {status === "loading" && <p role="status">{t("loading")}</p>}
       {status === "empty" && (
-        <p role="status">
-          {t("noTracks", {
-            defaultValue:
-              "No tracks found. Manual entry will open with accounts.",
-          })}
-        </p>
+        <div className="catalog-empty" role="status">
+          <p>{t("noTracks")}</p>
+          <a
+            href={`https://musicbrainz.org/search?query=${encodeURIComponent(query.trim())}&type=recording&method=indexed`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t("searchMusicBrainz")} <span aria-hidden="true">↗</span>
+          </a>
+          <small>{t("externalSearchNotice")}</small>
+        </div>
       )}
       {status === "error" && (
         <p role="alert">
@@ -113,6 +134,7 @@ export function CatalogSearch() {
         </ul>
       )}
       <form
+        id="manual-song"
         onSubmit={(event) => void addManual(event)}
         className="manual-track-form"
       >
@@ -133,7 +155,9 @@ export function CatalogSearch() {
           value={manualArtist}
           onChange={(event) => setManualArtist(event.target.value)}
         />
-        <button type="submit">{t("addTrack")}</button>
+        <button type="submit" disabled={manualBusy}>
+          {t("addTrack")}
+        </button>
         {manualMessage && (
           <p role="status">
             {manualMessage} <Link to="/profile">{t("you")}</Link>
