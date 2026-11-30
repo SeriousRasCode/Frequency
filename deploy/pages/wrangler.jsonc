@@ -1,0 +1,13 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "frequency",
+  "pages_build_output_dir": "../../dist",
+  "compatibility_date": "2025-07-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "frequency-db",
+      "database_id": "c9a8467d-171e-4dee-a3e3-5b1ba7e87145",
+    },
+  ],
+}
