@@ -53,8 +53,11 @@ test("guest composes, replaces, edits, and deletes a frequency", async ({
   await expect(page.getByRole("status").getByText("Saved.")).toBeVisible();
   const edited = await request.get(`/api/v1/frequencies/${secondId}`);
   expect((await edited.json()).data.privateNote).toBe("A private memory");
-  page.once("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: "Delete frequency" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Confirm" })
+    .click();
   await expect(page.getByText("Frequency deleted.")).toBeVisible();
   expect((await request.get(`/api/v1/frequencies/${secondId}`)).status()).toBe(
     404,

@@ -77,7 +77,8 @@ test("compose remains keyboard visible, motion safe and readable in Amharic", as
   await page.setViewportSize({ width: 320, height: 760 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/create");
-  await page.getByLabel("Language").selectOption("am");
+  await page.getByRole("combobox", { name: "Language" }).click();
+  await page.getByRole("option", { name: "አማርኛ" }).click();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);
@@ -101,7 +102,8 @@ test("policy drafts show the supplied operator contact in both languages", async
   await expect(
     page.getByRole("link", { name: "tedroszion@gmail.com" }),
   ).toBeVisible();
-  await page.getByLabel("Language").selectOption("am");
+  await page.getByRole("combobox", { name: "Language" }).click();
+  await page.getByRole("option", { name: "አማርኛ" }).click();
   await expect(page.getByRole("heading", { name: "ግላዊነት" })).toBeVisible();
   await page.goto("/terms");
   await expect(page.getByRole("heading", { name: "ውሎች" })).toBeVisible();

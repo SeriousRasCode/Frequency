@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ChoiceSelect } from "./ChoiceSelect";
 
 type Group = {
   key: string;
@@ -340,16 +341,18 @@ export function AdminView() {
                 </label>
                 <label>
                   {t("adminTrackStatus")}
-                  <select
+                  <ChoiceSelect
+                    label={t("adminTrackStatus")}
                     value={trackStatus}
-                    onChange={(e) =>
-                      setTrackStatus(e.target.value as typeof trackStatus)
+                    onValueChange={(value) =>
+                      setTrackStatus(value as typeof trackStatus)
                     }
-                  >
-                    <option value="review">review</option>
-                    <option value="active">active</option>
-                    <option value="removed">removed</option>
-                  </select>
+                    options={[
+                      { value: "review", label: "review" },
+                      { value: "active", label: "active" },
+                      { value: "removed", label: "removed" },
+                    ]}
+                  />
                 </label>
                 <button
                   type="button"
@@ -387,15 +390,17 @@ export function AdminView() {
                 <h2>{t("adminTranslations")}</h2>
                 <label>
                   {t("adminCategory")}
-                  <select
+                  <ChoiceSelect
+                    label={t("adminCategory")}
                     value={taxonomyKind}
-                    onChange={(e) =>
-                      setTaxonomyKind(e.target.value as typeof taxonomyKind)
+                    onValueChange={(value) =>
+                      setTaxonomyKind(value as typeof taxonomyKind)
                     }
-                  >
-                    <option value="moods">{t("pulseMoods")}</option>
-                    <option value="genres">{t("pulseGenres")}</option>
-                  </select>
+                    options={[
+                      { value: "moods", label: t("pulseMoods") },
+                      { value: "genres", label: t("pulseGenres") },
+                    ]}
+                  />
                 </label>
                 <label>
                   {t("adminTaxonomyId")}

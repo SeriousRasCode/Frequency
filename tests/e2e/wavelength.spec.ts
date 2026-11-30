@@ -28,7 +28,8 @@ test("real shared moment can be filtered, resonated, saved and blocked", async (
   });
   expect(viewerGuest.status()).toBe(201);
   await page.goto("/explore");
-  await page.getByLabel("Feeling").selectOption("peaceful");
+  await page.getByRole("combobox", { name: "Feeling" }).click();
+  await page.getByRole("option", { name: "Peaceful" }).click();
   await expect(page.getByRole("link", { name: title }).first()).toBeVisible();
   await page.getByRole("button", { name: "Resonate" }).first().click();
   await expect(

@@ -10,6 +10,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { healthResponseSchema } from "../../shared/contracts/health";
 import { EmptyState, OfflineBanner } from "../components/States";
+import { ChoiceSelect } from "../components/ChoiceSelect";
 import { Wavelength, CatalogDetail } from "../components/Wavelength";
 import { saveAccountPreference } from "../lib/preferences";
 import { useAppearance } from "../hooks/useAppearance";
@@ -91,16 +92,75 @@ const mobileNavigation = [
   ["/explore", "explore"],
   ["/create", "create"],
   ["/diary", "diary"],
-  ["/profile", "you"],
+  ["/more", "menu"],
 ] as const;
 
-function NavItem({ to, label }: { to: string; label: string }) {
+function MobileIcon({ name }: { name: string }) {
+  const paths: Record<string, React.ReactNode> = {
+    wavelength: <path d="M2 12h3l2-5 4 10 2-5h3l2-3 2 3h2" />,
+    explore: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="m15 9-2 4-4 2 2-4 4-2Z" />
+      </>
+    ),
+    create: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 8v8M8 12h8" />
+      </>
+    ),
+    diary: (
+      <>
+        <path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2V3Z" />
+        <path d="M5 17h14M9 8h6" />
+      </>
+    ),
+    you: (
+      <>
+        <circle cx="12" cy="8" r="3" />
+        <path d="M5 20a7 7 0 0 1 14 0" />
+      </>
+    ),
+    menu: (
+      <>
+        <path d="M4 7h16M4 12h16M4 17h16" />
+      </>
+    ),
+  };
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="22"
+      height="22"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {paths[name]}
+    </svg>
+  );
+}
+
+function NavItem({
+  to,
+  label,
+  icon,
+}: {
+  to: string;
+  label: string;
+  icon?: boolean;
+}) {
   const { t } = useTranslation();
   return (
     <NavLink
       to={to}
       className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}
     >
+      {icon && <MobileIcon name={label} />}
       {t(label)}
     </NavLink>
   );
@@ -141,6 +201,19 @@ function AppShell() {
     robots.content = privatePath ? "noindex,nofollow" : "index,follow";
   }, [location.pathname]);
   const section = location.pathname.split("/")[1] || "home";
+  const innerParent: readonly [string, string] | null =
+    location.pathname.startsWith("/track/") ||
+    location.pathname.startsWith("/artist/")
+      ? ["/explore", "explore"]
+      : location.pathname.startsWith("/diary/")
+        ? ["/diary", "diary"]
+        : location.pathname.startsWith("/letter/")
+          ? ["/unspoken", "unspoken"]
+          : location.pathname.startsWith("/match/")
+            ? ["/match", "match"]
+            : location.pathname === "/settings"
+              ? ["/profile", "you"]
+              : null;
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main-content">
@@ -164,13 +237,19 @@ function AppShell() {
       </aside>
       <div className="content-shell">
         <header className="topbar">
-          <Link
-            className="wordmark mobile-wordmark"
-            to="/"
-            aria-label={t("appName")}
-          >
-            frequency<span aria-hidden="true">.</span>
-          </Link>
+          {innerParent ? (
+            <Link className="mobile-back" to={innerParent[0]}>
+              <span aria-hidden="true">←</span> {t(innerParent[1])}
+            </Link>
+          ) : (
+            <Link
+              className="wordmark mobile-wordmark"
+              to="/"
+              aria-label={t("appName")}
+            >
+              frequency<span aria-hidden="true">.</span>
+            </Link>
+          )}
           <span className="section-name">
             {t(section, { defaultValue: t("appName") })}
           </span>
@@ -178,19 +257,21 @@ function AppShell() {
             <label className="visually-hidden" htmlFor="locale-select">
               {t("language")}
             </label>
-            <select
+            <ChoiceSelect
               id="locale-select"
+              label={t("language")}
               value={i18n.language.startsWith("am") ? "am" : "en"}
-              onChange={(event) => {
-                void i18n.changeLanguage(event.target.value);
+              onValueChange={(value) => {
+                void i18n.changeLanguage(value);
                 void saveAccountPreference({
-                  locale: event.target.value as "en" | "am",
+                  locale: value as "en" | "am",
                 });
               }}
-            >
-              <option value="en">English</option>
-              <option value="am">አማርኛ</option>
-            </select>
+              options={[
+                { value: "en", label: "English" },
+                { value: "am", label: "አማርኛ" },
+              ]}
+            />
             <button
               type="button"
               className="utility-button"
@@ -229,6 +310,7 @@ function AppShell() {
                 element={<CatalogDetail kind="artist" />}
               />
               <Route path="/profile" element={<AccountPage />} />
+              <Route path="/more" element={<MorePage />} />
               <Route path="/settings" element={<AccountPage settings />} />
               <Route path="/admin" element={<AdminView />} />
               <Route path="/privacy" element={<PolicyPage kind="privacy" />} />
@@ -256,7 +338,7 @@ function AppShell() {
       </div>
       <nav className="mobile-nav" aria-label={t("mobileNavigation")}>
         {mobileNavigation.map(([to, label]) => (
-          <NavItem key={to} to={to} label={label} />
+          <NavItem key={to} to={to} label={label} icon />
         ))}
       </nav>
     </div>
@@ -297,6 +379,31 @@ function Home({ health }: { health: HealthState }) {
         <Wavelength compact />
       </section>
     </div>
+  );
+}
+
+function MorePage() {
+  const { t } = useTranslation();
+  const destinations = [
+    ["/profile", "you"],
+    ["/pulse", "pulse"],
+    ["/unspoken", "unspoken"],
+    ["/collections", "collections"],
+    ["/match", "match"],
+    ["/settings", "settings"],
+  ] as const;
+  return (
+    <section className="section-page more-page">
+      <p className="eyebrow">{t("appName")}</p>
+      <h1>{t("menu")}</h1>
+      <nav aria-label={t("menu")} className="more-links">
+        {destinations.map(([to, label]) => (
+          <Link key={to} to={to}>
+            {t(label)} <span aria-hidden="true">↗</span>
+          </Link>
+        ))}
+      </nav>
+    </section>
   );
 }
 

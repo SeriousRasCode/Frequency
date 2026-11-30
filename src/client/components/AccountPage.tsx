@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { applyAccountTheme } from "../lib/preferences";
 import { clearComposeDraft } from "../lib/draft";
+import { confirmAction } from "../lib/confirm";
+import { ChoiceSelect } from "./ChoiceSelect";
 
 type User = {
   id: string;
@@ -158,7 +160,8 @@ export function AccountPage({ settings = false }: { settings?: boolean }) {
     }
   }
   async function removeAccount() {
-    if (!window.confirm(t("deleteConfirm"))) return;
+    if (!(await confirmAction(t("deleteConfirm"), t("confirm"), t("cancel"))))
+      return;
     try {
       await mutate("/api/v1/me", "DELETE", { confirmation: "DELETE" });
       clearComposeDraft();
@@ -225,26 +228,30 @@ export function AccountPage({ settings = false }: { settings?: boolean }) {
           </form>
           <form onSubmit={(event) => void savePreferences(event)}>
             <label htmlFor="account-locale">{t("language")}</label>
-            <select
+            <ChoiceSelect
               id="account-locale"
+              label={t("language")}
               value={locale}
-              onChange={(event) => setLocale(event.target.value as "en" | "am")}
-            >
-              <option value="en">English</option>
-              <option value="am">አማርኛ</option>
-            </select>
+              onValueChange={(value) => setLocale(value as "en" | "am")}
+              options={[
+                { value: "en", label: "English" },
+                { value: "am", label: "አማርኛ" },
+              ]}
+            />
             <label htmlFor="account-theme">{t("appearance")}</label>
-            <select
+            <ChoiceSelect
               id="account-theme"
+              label={t("appearance")}
               value={theme}
-              onChange={(event) =>
-                setTheme(event.target.value as "dark" | "light" | "system")
+              onValueChange={(value) =>
+                setTheme(value as "dark" | "light" | "system")
               }
-            >
-              <option value="dark">{t("dark")}</option>
-              <option value="light">{t("light")}</option>
-              <option value="system">{t("system")}</option>
-            </select>
+              options={[
+                { value: "dark", label: t("dark") },
+                { value: "light", label: t("light") },
+                { value: "system", label: t("system") },
+              ]}
+            />
             <label htmlFor="account-timezone">{t("timezone")}</label>
             <input
               id="account-timezone"

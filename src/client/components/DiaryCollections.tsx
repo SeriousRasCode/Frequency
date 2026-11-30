@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { confirmAction } from "../lib/confirm";
+import { ChoiceSelect } from "./ChoiceSelect";
 
 type Track = { id: string; title: string; artists: { name: string }[] };
 type Entry = {
@@ -230,14 +232,15 @@ export function Diary({ calendar = false }: { calendar?: boolean }) {
         </label>
         <label>
           {t("moodFilter")}
-          <select value={mood} onChange={(e) => setMood(e.target.value)}>
-            <option value="">{t("all")}</option>
-            {moods.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.label}
-              </option>
-            ))}
-          </select>
+          <ChoiceSelect
+            label={t("moodFilter")}
+            value={mood}
+            onValueChange={setMood}
+            options={[
+              { value: "", label: t("all") },
+              ...moods.map((m) => ({ value: m.id, label: m.label })),
+            ]}
+          />
         </label>
         <form onSubmit={(e) => void searchTracks(e)}>
           <label>
@@ -511,8 +514,13 @@ function CollectionEditor({
       <button
         disabled={busy}
         onClick={() => {
-          if (window.confirm(t("deleteCollectionConfirm")))
-            void act(base, "DELETE");
+          void confirmAction(
+            t("deleteCollectionConfirm"),
+            t("confirm"),
+            t("cancel"),
+          ).then((accepted) => {
+            if (accepted) void act(base, "DELETE");
+          });
         }}
       >
         {t("deleteCollection")}
@@ -527,21 +535,19 @@ function CollectionEditor({
       >
         <label>
           {t("addSavedSong")}
-          <select
+          <ChoiceSelect
+            label={t("addSavedSong")}
             value={selected}
-            onChange={(e) => setSelected(e.target.value)}
-          >
-            <option value="">{t("selectSong")}</option>
-            {saved
-              .filter(
-                (s) => !collection.tracks.some((x) => x.track.id === s.id),
-              )
-              .map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.title}
-                </option>
-              ))}
-          </select>
+            onValueChange={setSelected}
+            options={[
+              { value: "", label: t("selectSong") },
+              ...saved
+                .filter(
+                  (s) => !collection.tracks.some((x) => x.track.id === s.id),
+                )
+                .map((s) => ({ value: s.id, label: s.title })),
+            ]}
+          />
         </label>
         <button disabled={busy || !selected}>{t("addTrack")}</button>
       </form>
