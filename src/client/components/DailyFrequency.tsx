@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { confirmAction } from "../lib/confirm";
+import { ChoiceSelect } from "./ChoiceSelect";
 import { useTranslation } from "react-i18next";
 import { ShareCard } from "./Unspoken";
 import {
@@ -34,6 +36,9 @@ export function DailyFrequency() {
   const [active, setActive] = useState<Frequency | null>(null);
   const [trackQuery, setTrackQuery] = useState("");
   const [tracks, setTracks] = useState<Track[]>([]);
+  const [searchState, setSearchState] = useState<
+    "idle" | "loading" | "empty" | "results" | "error"
+  >("idle");
   const [track, setTrack] = useState<Track | null>(initialDraft?.track ?? null);
   const [moods, setMoods] = useState<Mood[]>([]);
   const [selected, setSelected] = useState<string[]>(
@@ -77,6 +82,7 @@ export function DailyFrequency() {
   async function search(event: React.FormEvent) {
     event.preventDefault();
     setMessage("");
+    setSearchState("loading");
     try {
       const response = await fetch(
         `/api/v1/tracks/search?q=${encodeURIComponent(trackQuery.trim())}`,
@@ -84,8 +90,9 @@ export function DailyFrequency() {
       if (!response.ok) throw Error();
       const p: { data: { items: Track[] } } = await response.json();
       setTracks(p.data.items);
+      setSearchState(p.data.items.length ? "results" : "empty");
     } catch {
-      setMessage(t("frequencyUnavailable"));
+      setSearchState("error");
     }
   }
   async function submit(event: React.FormEvent) {
@@ -155,7 +162,15 @@ export function DailyFrequency() {
     }
   }
   async function remove() {
-    if (!active || !window.confirm(t("deleteFrequencyConfirm"))) return;
+    if (
+      !active ||
+      !(await confirmAction(
+        t("deleteFrequencyConfirm"),
+        t("confirm"),
+        t("cancel"),
+      ))
+    )
+      return;
     setBusy(true);
     try {
       const response = await fetch(`/api/v1/frequencies/${active.id}`, {
@@ -228,6 +243,9 @@ export function DailyFrequency() {
           </button>
         </div>
       </form>
+      {searchState === "loading" && <p role="status">{t("loading")}</p>}
+      {searchState === "empty" && <p role="status">{t("noTracks")}</p>}
+      {searchState === "error" && <p role="alert">{t("searchUnavailable")}</p>}
       {tracks.length > 0 && (
         <ul className="track-results">
           {tracks.map((item) => (
@@ -244,7 +262,7 @@ export function DailyFrequency() {
         </ul>
       )}
       <p>
-        <Link to="/explore">{t("addTrackManually")}</Link>
+        <Link to="/explore#manual-song">{t("addTrackManually")}</Link>
       </p>
       <form className="compose-form" onSubmit={(e) => void submit(e)}>
         <h2>{t("selectedSong")}</h2>
@@ -284,15 +302,17 @@ export function DailyFrequency() {
         />
         <small>{[...thought].length}/300</small>
         <label htmlFor="frequency-visibility">{t("visibility")}</label>
-        <select
+        <ChoiceSelect
           id="frequency-visibility"
+          label={t("visibility")}
           value={visibility}
-          onChange={(e) => setVisibility(e.target.value as typeof visibility)}
-        >
-          <option value="anonymous">{t("anonymous")}</option>
-          <option value="private">{t("private")}</option>
-          <option value="public">{t("public")}</option>
-        </select>
+          onValueChange={(value) => setVisibility(value as typeof visibility)}
+          options={[
+            { value: "anonymous", label: t("anonymous") },
+            { value: "private", label: t("private") },
+            { value: "public", label: t("public") },
+          ]}
+        />
         <p>{t(`visibility_${visibility}`)}</p>
         <div className="frequency-preview">
           <h2>{t("preview")}</h2>
