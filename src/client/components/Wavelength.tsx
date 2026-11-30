@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { ChoiceSelect } from "./ChoiceSelect";
 import { EmptyState } from "./States";
 
 type Track = {
@@ -118,16 +119,14 @@ function Card({ item, onChange }: { item: Frequency; onChange: () => void }) {
         </button>
         <label>
           {t("reportReason")}
-          <select
+          <ChoiceSelect
+            label={t("reportReason")}
             value={reason}
-            onChange={(event) => setReason(event.target.value)}
-          >
-            {(["spam", "harassment", "hate", "other"] as const).map((value) => (
-              <option key={value} value={value}>
-                {t(`reason_${value}`)}
-              </option>
-            ))}
-          </select>
+            onValueChange={setReason}
+            options={(["spam", "harassment", "hate", "other"] as const).map(
+              (value) => ({ value, label: t(`reason_${value}`) }),
+            )}
+          />
         </label>
         <button
           disabled={busy}
@@ -246,25 +245,27 @@ export function ExploreDiscovery() {
       <div className="explore-filters">
         <label>
           {t("moodFilter")}
-          <select value={moodId} onChange={(e) => setMoodId(e.target.value)}>
-            <option value="">{t("all")}</option>
-            {moods.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.label}
-              </option>
-            ))}
-          </select>
+          <ChoiceSelect
+            label={t("moodFilter")}
+            value={moodId}
+            onValueChange={setMoodId}
+            options={[
+              { value: "", label: t("all") },
+              ...moods.map((m) => ({ value: m.id, label: m.label })),
+            ]}
+          />
         </label>
         <label>
           {t("genreFilter")}
-          <select value={genreId} onChange={(e) => setGenreId(e.target.value)}>
-            <option value="">{t("all")}</option>
-            {genres.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.label}
-              </option>
-            ))}
-          </select>
+          <ChoiceSelect
+            label={t("genreFilter")}
+            value={genreId}
+            onValueChange={setGenreId}
+            options={[
+              { value: "", label: t("all") },
+              ...genres.map((g) => ({ value: g.id, label: g.label })),
+            ]}
+          />
         </label>
       </div>
       <Wavelength
