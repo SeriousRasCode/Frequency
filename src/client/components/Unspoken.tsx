@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { confirmAction } from "../lib/confirm";
+import { ChoiceSelect } from "./ChoiceSelect";
 
 type Track = {
   id: string;
@@ -96,7 +98,8 @@ export function Unspoken() {
     }
   }
   async function revoke(id: string) {
-    if (!window.confirm(t("revokeConfirm"))) return;
+    if (!(await confirmAction(t("revokeConfirm"), t("confirm"), t("cancel"))))
+      return;
     const r = await fetch(`/api/v1/letters/${id}`, {
       method: "DELETE",
       headers: { "X-CSRF-Token": await csrf() },
@@ -164,15 +167,17 @@ export function Unspoken() {
           {t("signLetter")}
         </label>
         <label htmlFor="letter-expiry">{t("letterExpiry")}</label>
-        <select
+        <ChoiceSelect
           id="letter-expiry"
-          value={days}
-          onChange={(e) => setDays(Number(e.target.value) as 1 | 7 | 30)}
-        >
-          <option value={1}>1 {t("day")}</option>
-          <option value={7}>7 {t("days")}</option>
-          <option value={30}>30 {t("days")}</option>
-        </select>
+          label={t("letterExpiry")}
+          value={String(days)}
+          onValueChange={(value) => setDays(Number(value) as 1 | 7 | 30)}
+          options={[
+            { value: "1", label: `1 ${t("day")}` },
+            { value: "7", label: `7 ${t("days")}` },
+            { value: "30", label: `30 ${t("days")}` },
+          ]}
+        />
         <p>{t("letterForwardWarning")}</p>
         <button disabled={!track || busy || [...message].length > 500}>
           {t("createLetter")}
@@ -286,17 +291,16 @@ export function LetterReceiver() {
           </p>
           <p>{t("replyExplanation")}</p>
           <label htmlFor="letter-report">{t("reportReason")}</label>
-          <select
+          <ChoiceSelect
             id="letter-report"
+            label={t("reportReason")}
             value={reason}
-            onChange={(e) => setReason(e.target.value)}
-          >
-            {["spam", "harassment", "hate", "other"].map((r) => (
-              <option key={r} value={r}>
-                {t(`reason_${r}`)}
-              </option>
-            ))}
-          </select>
+            onValueChange={setReason}
+            options={["spam", "harassment", "hate", "other"].map((value) => ({
+              value,
+              label: t(`reason_${value}`),
+            }))}
+          />
           <button type="button" onClick={() => void report()}>
             {t("report")}
           </button>
@@ -382,14 +386,16 @@ export function ShareCard({
         {thought && <blockquote>{thought}</blockquote>}
       </div>
       <label htmlFor="card-size">{t("cardSize")}</label>
-      <select
+      <ChoiceSelect
         id="card-size"
+        label={t("cardSize")}
         value={size}
-        onChange={(e) => setSize(e.target.value as "square" | "story")}
-      >
-        <option value="square">1080 × 1080</option>
-        <option value="story">1080 × 1920</option>
-      </select>
+        onValueChange={(value) => setSize(value as "square" | "story")}
+        options={[
+          { value: "square", label: "1080 × 1080" },
+          { value: "story", label: "1080 × 1920" },
+        ]}
+      />
       <button type="button" onClick={exportPng}>
         {t("exportCard")}
       </button>
